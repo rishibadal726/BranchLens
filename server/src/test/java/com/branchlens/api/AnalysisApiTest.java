@@ -1,0 +1,102 @@
+package com.branchlens.api;
+
+import com.branchlens.BranchLensApplication;
+import org.junit.jupiter.api.*;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
+import tools.jackson.databind.json.JsonMapper;
+import java.net.URI;
+import java.net.http.*;
+import java.util.*;
+import java.util.concurrent.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class AnalysisApiTest {
+    static ConfigurableApplicationContext context;
+    static URI endpoint;
+    static final HttpClient client = HttpClient.newHttpClient();
+    static final JsonMapper json = new JsonMapper();
+    static final String SHA = "a".repeat(40);
+
+    @BeforeAll static void start() {
+        context = new SpringApplicationBuilder(BranchLensApplication.class).run("--server.port=0","--spring.main.banner-mode=off");
+        int port = ((WebServerApplicationContext)context).getWebServer().getPort();
+        endpoint = URI.create("http://127.0.0.1:"+port+"/api/analyze");
+    }
+    @AfterAll static void stop() { if (context!=null) context.close(); }
+
+    static Map<String,String> file(String path,String text) {
+        return Map.of("path",path,"text",text,"mode","100644");
+    }
+    static String body(List<?> files) {
+        return json.writeValueAsString(Map.of("repository","test/project","revision",SHA,"files",files));
+    }
+    static String check(String payload,int status) throws Exception {
+        var req = HttpRequest.newBuilder(endpoint).header("Content-Type","application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
+        var result = client.send(req,HttpResponse.BodyHandlers.ofString());
+        assertEquals(status,result.statusCode(),result.body().substring(0,Math.min(180,result.body().length())));
+        assertEquals("no-store",result.headers().firstValue("cache-control").orElseThrow());
+        if (status!=200) assertTrue(json.readTree(result.body()).has("code"));
+        return result.body();
+    }
+
+    @Test void multilingualResultIsPinnedAndDoesNotEchoBodies() throws Exception {
+        String data = check(body(List.of(file("A.java","class A { B b; }"),file("B.java","class B {}"),
+                file("a.ts","import './b.js'"),file("b.js","export const total = 1"),
+                file("docs/guide.md","# Guide\nA sentence about purpose."),file("src/lib.rs","// other"),
+                file("app.py","# privateMarker for test\ndef checkout(): pass"))),200);
+        assertFalse(data.contains("privateMarker"));
+        assertFalse(data.contains("sentence about"));
+        var result = json.readTree(data);
+        assertEquals(SHA,result.get("revision").stringValue());
+        assertEquals("STRUCTURE_ONLY",result.at("/graph/coverage/src~1lib.rs").stringValue());
+        assertEquals(1,result.at("/routes/class:B/usedBy/class:A/distance").asInt());
+        assertEquals("checkout",result.at("/summary/files/app.py/declarations/0/name").stringValue());
+        assertEquals(2,result.at("/summary/documentation/line").asInt());
+        assertTrue(result.at("/summary/architecture").stringValue().contains("a.ts:1"));
+    }
+
+    @Test void cyclesAndPartialCoverage() throws Exception {
+        var result=json.readTree(check(body(List.of(file("a.js","import './b'; import 'external'"),
+                file("b.js","import './a'"),file("Bad.java","class {"))),200));
+        assertTrue(result.get("partial").asBoolean());
+        assertEquals(2,result.at("/cycles/0").size());
+        assertEquals("SKIPPED",result.at("/graph/coverage/Bad.java").stringValue());
+    }
+
+    @Test void malformedAndUntrustedData() throws Exception {
+        String valid=body(List.of(file("file.go","package p")));
+        for (String payload:List.of("{}", "{",valid.replace(SHA,"main"),valid.replace("test/project","https://bad"),
+                valid.replace("100644","120000"),valid.replace("100644","160000"),valid.replace("\"text\"","\"url\""),
+                valid+"{}",body(List.of()),body(List.of(file("A",""),file("A",""))),
+                body(List.of(file("A","\0"))),body(List.of(file("A","-----BEGIN PRIVATE KEY-----")))))
+            check(payload,400);
+        for(String bad:List.of("../A","/etc/file","C:\\file","src/.env.dev","target/app.js","x.pem","node_modules/index.js","a.png","secret.json"))
+            check(body(List.of(file(bad,"x"))),400);
+    }
+
+    @Test void independentByteAndCountLimits() throws Exception {
+        check(body(List.of(file("a","é".repeat(32768)))),200);
+        check(body(List.of(file("a","é".repeat(32769)))),413);
+        check(body(java.util.stream.IntStream.range(0,33).mapToObj(i->file("a"+i,"a".repeat(65536))).toList()),413);
+        check(body(java.util.stream.IntStream.range(0,129).mapToObj(i->file("a"+i,"")).toList()),413);
+        check(" ".repeat(4 * 1024 * 1024 + 1),413);
+    }
+
+    @Test void busyParserAndDeadline() throws Exception {
+        var service=new AnalysisService();
+        var release=new CountDownLatch(1);
+        try {
+            var timeout=assertThrows(AnalysisException.class,()->service.withinBudget(()->{
+                while(release.getCount()!=0) {
+                    try { release.await(); } catch (InterruptedException ignored) { /* emulate a slow parser */ }
+                }
+                return 1;
+            },100));
+            assertEquals(504,timeout.status);
+            assertEquals(429,assertThrows(AnalysisException.class,()->service.withinBudget(()->1,500)).status);
+        } finally {release.countDown();}
+    }
+}

@@ -1,0 +1,27 @@
+{
+  "main": {
+    "README.md": "# Storefront\n\nA local storefront example with a React web client, Python API and PostgreSQL database.\n",
+    "compose.yaml": "services:\n  web:\n    build: ./web\n    ports:\n      - \"3000:3000\"\n    depends_on:\n      - api\n\n  db:\n    image: postgres:17\n\n  api:\n    build: ./api\n    depends_on:\n      - db\n",
+    "web/package.json": "{\n  \"name\": \"storefront\",\n  \"dependencies\": {\n    \"react\": \"19\",\n    \"typescript\": \"5\"\n  }\n}",
+    "web/src/App.tsx": "import { Cart } from './Cart'\nimport { Search } from './Search'\n\nexport function App() {\n  return <main><Search /><Cart /></main>\n}",
+    "web/src/Cart.tsx": "import { total } from './cart'\nexport function Cart() {\n  return <aside>{total([20, 12])}</aside>\n}",
+    "web/src/cart.ts": "import { format } from './money.js'\nexport function total(prices: number[]) {\n  return format(prices.reduce((a, b) => a + b, 0))\n}",
+    "web/src/money.js": "export const format = value => '$' + value.toFixed(2)",
+    "web/src/Search.tsx": "export function Search() {\n  const label = 'Search'\n  return <input placeholder={label} />\n}",
+    "api/app.py": "from .cart import checkout\nfrom .search import search\n\nroutes = {'cart': checkout, 'search': search}",
+    "api/cart.py": "from .pricing import price\n\ndef checkout(items):\n    return sum(price(item) for item in items)",
+    "api/pricing.py": "from . import discounts\n\ndef price(item):\n    return item.cost - discounts.amount(item)",
+    "api/discounts.py": "def amount(item):\n    from .pricing import price\n    return price(item.bundle) if item.bundle else 0",
+    "api/search.py": "def search(products, term):\n    query = term.lower()\n    return [\n        p\n        for p in products\n        if query in p.name.lower()\n    ]\n# Only exact substrings are supported.",
+    "db/schema.sql": "CREATE TABLE products (\n  id integer PRIMARY KEY,\n  name text NOT NULL\n);"
+  },
+  "feature/search": {
+    "web/src/Search.tsx": "import { useState } from 'react'\n\ntype Product = {\n  id: number\n  name: string\n}\n\ntype Props = {\n  products?: Product[]\n}\n\nconst maxResults = 10\n\nexport const Search = ( ({ products = [] }: Props) => {\n  const [term, setTerm] = useState('')\n  const query = term.trim().toLowerCase()\n\n  const matches = products\n    .filter(product => product.name.toLowerCase().includes(query))\n    .slice(0, maxResults)\n\n  return (\n    <section>\n      <label htmlFor=\"search\">Product search</label>\n      <input\n        id=\"search\"\n        type=\"search\"\n        value={term}\n        onChange={event => setTerm(event.target.value)}\n      />\n      <ul>\n        {matches.map(product => (\n          <li key={product.id}>\n            {product.name}\n          </li>\n        ))}\n      </ul>\n    </section>\n  )\n})",
+    "api/search.py": "from dataclasses import dataclass\n\n@dataclass\nclass Match:\n    name: str\n    score: int\n\ndef tokens(text):\n    return text.strip().casefold().split()\n\ndef rank(product, words):\n    name = product.name.casefold()\n    score = 0\n    for word in words:\n        if name.startswith(word):\n            score += 2\n        elif word in name:\n            score += 1\n    return score\n\ndef search(products, term, limit=10):\n    words = tokens(term)\n    if not words:\n        return list(products)[:limit]\n\n    matches = []\n    for product in products:\n        score = rank(product, words)\n        if score:\n            matches.append(Match(product.name, score))\n\n    matches.sort(\n        key=lambda m: m.score,\n        reverse=True,\n    )\n    return matches[:limit]",
+    "db/search.sql": "CREATE INDEX products_search\nON products (lower(name));\n\nCREATE VIEW product_names AS\nSELECT\n    id,\n    lower(name) AS name\nFROM products\nWHERE name IS NOT NULL\nORDER BY name;"
+  },
+  "fix/cart": {
+    "web/src/cart.ts": "import { format } from './money.js'\nexport function total(prices: number[]) {\n  const cents = prices.map(p => Math.round(p * 100) / 100)\n  return format(cents.reduce((a, b) => a + b, 0))\n}",
+    "api/cart.py": "from .pricing import price\n\ndef checkout(items):\n    return round(sum(price(item) for item in items), 2)"
+  }
+}

@@ -1,0 +1,2982 @@
+{
+  "main" : {
+    "files" : {
+      "README.md" : "# Storefront\n\nA local storefront example with a React web client, Python API and PostgreSQL database.\n",
+      "api/app.py" : "from .cart import checkout\nfrom .search import search\n\nroutes = {'cart': checkout, 'search': search}",
+      "api/cart.py" : "from .pricing import price\n\ndef checkout(items):\n    return sum(price(item) for item in items)",
+      "api/discounts.py" : "def amount(item):\n    from .pricing import price\n    return price(item.bundle) if item.bundle else 0",
+      "api/pricing.py" : "from . import discounts\n\ndef price(item):\n    return item.cost - discounts.amount(item)",
+      "api/search.py" : "def search(products, term):\n    query = term.lower()\n    return [\n        p\n        for p in products\n        if query in p.name.lower()\n    ]\n# Only exact substrings are supported.",
+      "compose.yaml" : "services:\n  web:\n    build: ./web\n    ports:\n      - \"3000:3000\"\n    depends_on:\n      - api\n\n  db:\n    image: postgres:17\n\n  api:\n    build: ./api\n    depends_on:\n      - db\n",
+      "db/schema.sql" : "CREATE TABLE products (\n  id integer PRIMARY KEY,\n  name text NOT NULL\n);",
+      "web/package.json" : "{\n  \"name\": \"storefront\",\n  \"dependencies\": {\n    \"react\": \"19\",\n    \"typescript\": \"5\"\n  }\n}",
+      "web/src/App.tsx" : "import { Cart } from './Cart'\nimport { Search } from './Search'\n\nexport function App() {\n  return <main><Search /><Cart /></main>\n}",
+      "web/src/Cart.tsx" : "import { total } from './cart'\nexport function Cart() {\n  return <aside>{total([20, 12])}</aside>\n}",
+      "web/src/Search.tsx" : "export function Search() {\n  const label = 'Search'\n  return <input placeholder={label} />\n}",
+      "web/src/cart.ts" : "import { format } from './money.js'\nexport function total(prices: number[]) {\n  return format(prices.reduce((a, b) => a + b, 0))\n}",
+      "web/src/money.js" : "export const format = value => '$' + value.toFixed(2)"
+    },
+    "graph" : {
+      "nodes" : [ {
+        "id" : "root",
+        "kind" : "REPOSITORY",
+        "name" : "acme/storefront",
+        "path" : "",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:README.md",
+        "kind" : "FILE",
+        "name" : "README.md",
+        "path" : "README.md",
+        "line" : 1,
+        "language" : "Markdown"
+      }, {
+        "id" : "api/",
+        "kind" : "FOLDER",
+        "name" : "api",
+        "path" : "api/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:api/app.py",
+        "kind" : "FILE",
+        "name" : "app.py",
+        "path" : "api/app.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/cart.py",
+        "kind" : "FILE",
+        "name" : "cart.py",
+        "path" : "api/cart.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/discounts.py",
+        "kind" : "FILE",
+        "name" : "discounts.py",
+        "path" : "api/discounts.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/pricing.py",
+        "kind" : "FILE",
+        "name" : "pricing.py",
+        "path" : "api/pricing.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/search.py",
+        "kind" : "FILE",
+        "name" : "search.py",
+        "path" : "api/search.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:compose.yaml",
+        "kind" : "FILE",
+        "name" : "compose.yaml",
+        "path" : "compose.yaml",
+        "line" : 1,
+        "language" : "YAML"
+      }, {
+        "id" : "db/",
+        "kind" : "FOLDER",
+        "name" : "db",
+        "path" : "db/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:db/schema.sql",
+        "kind" : "FILE",
+        "name" : "schema.sql",
+        "path" : "db/schema.sql",
+        "line" : 1,
+        "language" : "SQL"
+      }, {
+        "id" : "web/",
+        "kind" : "FOLDER",
+        "name" : "web",
+        "path" : "web/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:web/package.json",
+        "kind" : "FILE",
+        "name" : "package.json",
+        "path" : "web/package.json",
+        "line" : 1,
+        "language" : "JSON"
+      }, {
+        "id" : "web/src/",
+        "kind" : "FOLDER",
+        "name" : "src",
+        "path" : "web/src/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:web/src/App.tsx",
+        "kind" : "FILE",
+        "name" : "App.tsx",
+        "path" : "web/src/App.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/Cart.tsx",
+        "kind" : "FILE",
+        "name" : "Cart.tsx",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/Search.tsx",
+        "kind" : "FILE",
+        "name" : "Search.tsx",
+        "path" : "web/src/Search.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/cart.ts",
+        "kind" : "FILE",
+        "name" : "cart.ts",
+        "path" : "web/src/cart.ts",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/money.js",
+        "kind" : "FILE",
+        "name" : "money.js",
+        "path" : "web/src/money.js",
+        "line" : 1,
+        "language" : "JavaScript"
+      }, {
+        "id" : "service:compose.yaml#web",
+        "kind" : "SERVICE",
+        "name" : "web",
+        "path" : "compose.yaml",
+        "line" : 2,
+        "language" : ""
+      }, {
+        "id" : "service:compose.yaml#db",
+        "kind" : "SERVICE",
+        "name" : "db",
+        "path" : "compose.yaml",
+        "line" : 9,
+        "language" : ""
+      }, {
+        "id" : "service:compose.yaml#api",
+        "kind" : "SERVICE",
+        "name" : "api",
+        "path" : "compose.yaml",
+        "line" : 12,
+        "language" : ""
+      }, {
+        "id" : "module:api/app.py",
+        "kind" : "MODULE",
+        "name" : "app.py",
+        "path" : "api/app.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/cart.py",
+        "kind" : "MODULE",
+        "name" : "cart.py",
+        "path" : "api/cart.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/discounts.py",
+        "kind" : "MODULE",
+        "name" : "discounts.py",
+        "path" : "api/discounts.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/pricing.py",
+        "kind" : "MODULE",
+        "name" : "pricing.py",
+        "path" : "api/pricing.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/search.py",
+        "kind" : "MODULE",
+        "name" : "search.py",
+        "path" : "api/search.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:web/src/App.tsx",
+        "kind" : "MODULE",
+        "name" : "App.tsx",
+        "path" : "web/src/App.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/Cart.tsx",
+        "kind" : "MODULE",
+        "name" : "Cart.tsx",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/Search.tsx",
+        "kind" : "MODULE",
+        "name" : "Search.tsx",
+        "path" : "web/src/Search.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/cart.ts",
+        "kind" : "MODULE",
+        "name" : "cart.ts",
+        "path" : "web/src/cart.ts",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/money.js",
+        "kind" : "MODULE",
+        "name" : "money.js",
+        "path" : "web/src/money.js",
+        "line" : 1,
+        "language" : "JavaScript"
+      } ],
+      "links" : [ {
+        "from" : "root",
+        "to" : "file:README.md",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "README.md",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "api/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/app.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/app.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/cart.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/cart.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/discounts.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/discounts.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/pricing.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/pricing.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/search.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/search.py",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "file:compose.yaml",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "compose.yaml",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "db/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "db/",
+        "line" : 0
+      }, {
+        "from" : "db/",
+        "to" : "file:db/schema.sql",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "db/schema.sql",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "web/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/",
+        "line" : 0
+      }, {
+        "from" : "web/",
+        "to" : "file:web/package.json",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/package.json",
+        "line" : 0
+      }, {
+        "from" : "web/",
+        "to" : "web/src/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/App.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/App.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/Cart.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/Cart.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/Search.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/Search.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/cart.ts",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/cart.ts",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/money.js",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/money.js",
+        "line" : 0
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#web",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 2
+      }, {
+        "from" : "service:compose.yaml#web",
+        "to" : "web/",
+        "basis" : "STRUCTURAL",
+        "relation" : "build context",
+        "path" : "compose.yaml",
+        "line" : 3
+      }, {
+        "from" : "service:compose.yaml#web",
+        "to" : "service:compose.yaml#api",
+        "basis" : "DECLARED",
+        "relation" : "depends on",
+        "path" : "compose.yaml",
+        "line" : 7
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#db",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 9
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#api",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 12
+      }, {
+        "from" : "service:compose.yaml#api",
+        "to" : "api/",
+        "basis" : "STRUCTURAL",
+        "relation" : "build context",
+        "path" : "compose.yaml",
+        "line" : 13
+      }, {
+        "from" : "service:compose.yaml#api",
+        "to" : "service:compose.yaml#db",
+        "basis" : "DECLARED",
+        "relation" : "depends on",
+        "path" : "compose.yaml",
+        "line" : 15
+      }, {
+        "from" : "file:api/app.py",
+        "to" : "module:api/app.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/app.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/app.py",
+        "to" : "module:api/cart.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/app.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/app.py",
+        "to" : "module:api/search.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/app.py",
+        "line" : 2
+      }, {
+        "from" : "file:api/cart.py",
+        "to" : "module:api/cart.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/cart.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/cart.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/cart.py",
+        "line" : 1
+      }, {
+        "from" : "file:api/discounts.py",
+        "to" : "module:api/discounts.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/discounts.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/discounts.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/discounts.py",
+        "line" : 2
+      }, {
+        "from" : "file:api/pricing.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/pricing.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/pricing.py",
+        "to" : "module:api/discounts.py",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "api/pricing.py",
+        "line" : 1
+      }, {
+        "from" : "file:api/search.py",
+        "to" : "module:api/search.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/search.py",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/App.tsx",
+        "to" : "module:web/src/App.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/App.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/App.tsx",
+        "to" : "module:web/src/Cart.tsx",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/App.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/App.tsx",
+        "to" : "module:web/src/Search.tsx",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/App.tsx",
+        "line" : 2
+      }, {
+        "from" : "file:web/src/Cart.tsx",
+        "to" : "module:web/src/Cart.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/Cart.tsx",
+        "to" : "module:web/src/cart.ts",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/Search.tsx",
+        "to" : "module:web/src/Search.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/Search.tsx",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/cart.ts",
+        "to" : "module:web/src/cart.ts",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/cart.ts",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/cart.ts",
+        "to" : "module:web/src/money.js",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/cart.ts",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/money.js",
+        "to" : "module:web/src/money.js",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/money.js",
+        "line" : 1
+      } ],
+      "technologies" : [ {
+        "name" : "PostgreSQL",
+        "path" : "compose.yaml",
+        "line" : 10
+      }, {
+        "name" : "Docker Compose",
+        "path" : "compose.yaml",
+        "line" : 1
+      }, {
+        "name" : "npm",
+        "path" : "web/package.json",
+        "line" : 1
+      }, {
+        "name" : "React",
+        "path" : "web/package.json",
+        "line" : 4
+      }, {
+        "name" : "TypeScript",
+        "path" : "web/package.json",
+        "line" : 5
+      } ],
+      "issues" : [ ],
+      "coverage" : {
+        "README.md" : "STRUCTURE_ONLY",
+        "api/app.py" : "ANALYZED",
+        "api/cart.py" : "ANALYZED",
+        "api/discounts.py" : "ANALYZED",
+        "api/pricing.py" : "ANALYZED",
+        "api/search.py" : "ANALYZED",
+        "compose.yaml" : "MANIFEST",
+        "db/schema.sql" : "STRUCTURE_ONLY",
+        "web/package.json" : "MANIFEST",
+        "web/src/App.tsx" : "ANALYZED",
+        "web/src/Cart.tsx" : "ANALYZED",
+        "web/src/Search.tsx" : "ANALYZED",
+        "web/src/cart.ts" : "ANALYZED",
+        "web/src/money.js" : "ANALYZED"
+      }
+    },
+    "cycles" : [ [ "module:api/discounts.py", "module:api/pricing.py" ] ],
+    "routes" : {
+      "module:api/app.py" : {
+        "uses" : {
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 1,
+            "predecessor" : "module:api/app.py"
+          },
+          "module:api/search.py" : {
+            "id" : "module:api/search.py",
+            "distance" : 1,
+            "predecessor" : "module:api/app.py"
+          },
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 2,
+            "predecessor" : "module:api/cart.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 3,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : { }
+      },
+      "module:api/cart.py" : {
+        "uses" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/cart.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 2,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 1,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/discounts.py" : {
+        "uses" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/discounts.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/discounts.py"
+          },
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 2,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 3,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/pricing.py" : {
+        "uses" : {
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 2,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/search.py" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 1,
+            "predecessor" : "module:api/search.py"
+          }
+        }
+      },
+      "module:web/src/App.tsx" : {
+        "uses" : {
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/App.tsx"
+          },
+          "module:web/src/Search.tsx" : {
+            "id" : "module:web/src/Search.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/App.tsx"
+          },
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 2,
+            "predecessor" : "module:web/src/Cart.tsx"
+          },
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 3,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : { }
+      },
+      "module:web/src/Cart.tsx" : {
+        "uses" : {
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Cart.tsx"
+          },
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 2,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : {
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "module:web/src/Search.tsx" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Search.tsx"
+          }
+        }
+      },
+      "module:web/src/cart.ts" : {
+        "uses" : {
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 1,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : {
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/cart.ts"
+          },
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 2,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "module:web/src/money.js" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 1,
+            "predecessor" : "module:web/src/money.js"
+          },
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 2,
+            "predecessor" : "module:web/src/cart.ts"
+          },
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 3,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "service:compose.yaml#api" : {
+        "uses" : {
+          "service:compose.yaml#db" : {
+            "id" : "service:compose.yaml#db",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        },
+        "usedBy" : {
+          "service:compose.yaml#web" : {
+            "id" : "service:compose.yaml#web",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        }
+      },
+      "service:compose.yaml#db" : {
+        "uses" : { },
+        "usedBy" : {
+          "service:compose.yaml#api" : {
+            "id" : "service:compose.yaml#api",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#db"
+          },
+          "service:compose.yaml#web" : {
+            "id" : "service:compose.yaml#web",
+            "distance" : 2,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        }
+      },
+      "service:compose.yaml#web" : {
+        "uses" : {
+          "service:compose.yaml#api" : {
+            "id" : "service:compose.yaml#api",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#web"
+          },
+          "service:compose.yaml#db" : {
+            "id" : "service:compose.yaml#db",
+            "distance" : 2,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        },
+        "usedBy" : { }
+      }
+    },
+    "summary" : {
+      "repository" : "The selected files include Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. Top-level folders in this selection include api/, db/ and web/.",
+      "architecture" : "web declares a dependency on api (compose.yaml:7). api declares a dependency on db (compose.yaml:15). app.py appears to use cart.py (api/app.py:1). Compose defines services including web, db and api.",
+      "documentation" : {
+        "path" : "README.md",
+        "line" : 3
+      },
+      "files" : {
+        "README.md" : {
+          "role" : "README.md contains project documentation. The linked excerpt gives a starting point for understanding this document.",
+          "declarations" : [ ],
+          "comment" : {
+            "path" : "README.md",
+            "line" : 3
+          }
+        },
+        "api/app.py" : {
+          "role" : "app.py is a Python source file. Its name suggests a possible entry point. It appears to map route names to handlers. It references api/cart.py and api/search.py.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "api/cart.py" : {
+          "role" : "cart.py contains Python declarations such as checkout. It appears to apply price to each entry in items and add the results. It references api/pricing.py. Changes here could affect api/app.py directly.",
+          "declarations" : [ {
+            "name" : "checkout",
+            "line" : 3
+          } ],
+          "comment" : null
+        },
+        "api/discounts.py" : {
+          "role" : "discounts.py contains Python declarations such as amount. It references api/pricing.py. Changes here could affect api/pricing.py directly.",
+          "declarations" : [ {
+            "name" : "amount",
+            "line" : 1
+          } ],
+          "comment" : null
+        },
+        "api/pricing.py" : {
+          "role" : "pricing.py contains Python declarations such as price. It appears to subtract the result of discounts.amount from item.cost. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
+          "declarations" : [ {
+            "name" : "price",
+            "line" : 3
+          } ],
+          "comment" : null
+        },
+        "api/search.py" : {
+          "role" : "search.py contains Python declarations such as search. It appears to filter items by looking for query in the lowercase value of p.name. Changes here could affect api/app.py directly.",
+          "declarations" : [ {
+            "name" : "search",
+            "line" : 1
+          } ],
+          "comment" : {
+            "path" : "api/search.py",
+            "line" : 8
+          }
+        },
+        "compose.yaml" : {
+          "role" : "compose.yaml configures the web, db and api services with Docker Compose. It declares that web depends on api and api depends on db. The configuration includes a PostgreSQL image. Changes here can affect how these services are built or started.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "db/schema.sql" : {
+          "role" : "Structure only. schema.sql has no specialized dependency analysis. It appears to define the products table.",
+          "declarations" : [ {
+            "name" : "products",
+            "line" : 1
+          } ],
+          "comment" : null
+        },
+        "web/package.json" : {
+          "role" : "package.json describes an npm package. Its listed dependencies include React and TypeScript. Changes to these declarations can affect the packages used by this project.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "web/src/App.tsx" : {
+          "role" : "App.tsx contains TypeScript declarations such as App. Its name suggests a possible entry point. It appears to render Search and Cart in the interface. It references web/src/Cart.tsx and web/src/Search.tsx.",
+          "declarations" : [ {
+            "name" : "App",
+            "line" : 4
+          } ],
+          "comment" : null
+        },
+        "web/src/Cart.tsx" : {
+          "role" : "Cart.tsx contains TypeScript declarations such as Cart. It appears to render <aside> elements. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
+          "declarations" : [ {
+            "name" : "Cart",
+            "line" : 2
+          } ],
+          "comment" : null
+        },
+        "web/src/Search.tsx" : {
+          "role" : "Search.tsx contains TypeScript declarations such as Search and label. It appears to render <input> elements. Changes here could affect web/src/App.tsx directly.",
+          "declarations" : [ {
+            "name" : "Search",
+            "line" : 1
+          }, {
+            "name" : "label",
+            "line" : 2
+          } ],
+          "comment" : null
+        },
+        "web/src/cart.ts" : {
+          "role" : "cart.ts contains TypeScript declarations such as total. It appears to add values together. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
+          "declarations" : [ {
+            "name" : "total",
+            "line" : 2
+          } ],
+          "comment" : null
+        },
+        "web/src/money.js" : {
+          "role" : "money.js contains JavaScript declarations such as format. It appears to format numbers to a fixed precision. Changes here could affect web/src/cart.ts directly.",
+          "declarations" : [ {
+            "name" : "format",
+            "line" : 1
+          } ],
+          "comment" : null
+        }
+      },
+      "items" : {
+        "api/" : "api/ contains 5 selected files (Python). Compose uses this folder to build api. Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
+        "db/" : "db/ contains 1 selected file (SQL). Its SQL statements define database objects including products. Its broader role is unclear from the selected files.",
+        "service:compose.yaml#api" : "compose.yaml defines api as a service. Its build uses the files in api/. It declares a dependency on db. Changes here could affect web directly.",
+        "service:compose.yaml#db" : "compose.yaml defines db as a service. Changes here could affect api directly.",
+        "service:compose.yaml#web" : "compose.yaml defines web as a service. Its build uses the files in web/. It declares a dependency on api.",
+        "web/" : "web/ contains 6 selected files (JSON, TypeScript and JavaScript). Compose uses this folder to build web. Declarations here include App, Cart and Search. In the service configuration, web depends on api.",
+        "web/src/" : "web/src/ contains 5 selected files (TypeScript and JavaScript). Its name suggests it holds project source. Declarations here include App, Cart and Search."
+      }
+    }
+  },
+  "feature/search" : {
+    "files" : {
+      "README.md" : "# Storefront\n\nA local storefront example with a React web client, Python API and PostgreSQL database.\n",
+      "api/app.py" : "from .cart import checkout\nfrom .search import search\n\nroutes = {'cart': checkout, 'search': search}",
+      "api/cart.py" : "from .pricing import price\n\ndef checkout(items):\n    return sum(price(item) for item in items)",
+      "api/discounts.py" : "def amount(item):\n    from .pricing import price\n    return price(item.bundle) if item.bundle else 0",
+      "api/pricing.py" : "from . import discounts\n\ndef price(item):\n    return item.cost - discounts.amount(item)",
+      "api/search.py" : "from dataclasses import dataclass\n\n@dataclass\nclass Match:\n    name: str\n    score: int\n\ndef tokens(text):\n    return text.strip().casefold().split()\n\ndef rank(product, words):\n    name = product.name.casefold()\n    score = 0\n    for word in words:\n        if name.startswith(word):\n            score += 2\n        elif word in name:\n            score += 1\n    return score\n\ndef search(products, term, limit=10):\n    words = tokens(term)\n    if not words:\n        return list(products)[:limit]\n\n    matches = []\n    for product in products:\n        score = rank(product, words)\n        if score:\n            matches.append(Match(product.name, score))\n\n    matches.sort(\n        key=lambda m: m.score,\n        reverse=True,\n    )\n    return matches[:limit]",
+      "compose.yaml" : "services:\n  web:\n    build: ./web\n    ports:\n      - \"3000:3000\"\n    depends_on:\n      - api\n\n  db:\n    image: postgres:17\n\n  api:\n    build: ./api\n    depends_on:\n      - db\n",
+      "db/schema.sql" : "CREATE TABLE products (\n  id integer PRIMARY KEY,\n  name text NOT NULL\n);",
+      "db/search.sql" : "CREATE INDEX products_search\nON products (lower(name));\n\nCREATE VIEW product_names AS\nSELECT\n    id,\n    lower(name) AS name\nFROM products\nWHERE name IS NOT NULL\nORDER BY name;",
+      "web/package.json" : "{\n  \"name\": \"storefront\",\n  \"dependencies\": {\n    \"react\": \"19\",\n    \"typescript\": \"5\"\n  }\n}",
+      "web/src/App.tsx" : "import { Cart } from './Cart'\nimport { Search } from './Search'\n\nexport function App() {\n  return <main><Search /><Cart /></main>\n}",
+      "web/src/Cart.tsx" : "import { total } from './cart'\nexport function Cart() {\n  return <aside>{total([20, 12])}</aside>\n}",
+      "web/src/Search.tsx" : "import { useState } from 'react'\n\ntype Product = {\n  id: number\n  name: string\n}\n\ntype Props = {\n  products?: Product[]\n}\n\nconst maxResults = 10\n\nexport const Search = ( ({ products = [] }: Props) => {\n  const [term, setTerm] = useState('')\n  const query = term.trim().toLowerCase()\n\n  const matches = products\n    .filter(product => product.name.toLowerCase().includes(query))\n    .slice(0, maxResults)\n\n  return (\n    <section>\n      <label htmlFor=\"search\">Product search</label>\n      <input\n        id=\"search\"\n        type=\"search\"\n        value={term}\n        onChange={event => setTerm(event.target.value)}\n      />\n      <ul>\n        {matches.map(product => (\n          <li key={product.id}>\n            {product.name}\n          </li>\n        ))}\n      </ul>\n    </section>\n  )\n})",
+      "web/src/cart.ts" : "import { format } from './money.js'\nexport function total(prices: number[]) {\n  return format(prices.reduce((a, b) => a + b, 0))\n}",
+      "web/src/money.js" : "export const format = value => '$' + value.toFixed(2)"
+    },
+    "graph" : {
+      "nodes" : [ {
+        "id" : "root",
+        "kind" : "REPOSITORY",
+        "name" : "acme/storefront",
+        "path" : "",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:README.md",
+        "kind" : "FILE",
+        "name" : "README.md",
+        "path" : "README.md",
+        "line" : 1,
+        "language" : "Markdown"
+      }, {
+        "id" : "api/",
+        "kind" : "FOLDER",
+        "name" : "api",
+        "path" : "api/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:api/app.py",
+        "kind" : "FILE",
+        "name" : "app.py",
+        "path" : "api/app.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/cart.py",
+        "kind" : "FILE",
+        "name" : "cart.py",
+        "path" : "api/cart.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/discounts.py",
+        "kind" : "FILE",
+        "name" : "discounts.py",
+        "path" : "api/discounts.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/pricing.py",
+        "kind" : "FILE",
+        "name" : "pricing.py",
+        "path" : "api/pricing.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/search.py",
+        "kind" : "FILE",
+        "name" : "search.py",
+        "path" : "api/search.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:compose.yaml",
+        "kind" : "FILE",
+        "name" : "compose.yaml",
+        "path" : "compose.yaml",
+        "line" : 1,
+        "language" : "YAML"
+      }, {
+        "id" : "db/",
+        "kind" : "FOLDER",
+        "name" : "db",
+        "path" : "db/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:db/schema.sql",
+        "kind" : "FILE",
+        "name" : "schema.sql",
+        "path" : "db/schema.sql",
+        "line" : 1,
+        "language" : "SQL"
+      }, {
+        "id" : "file:db/search.sql",
+        "kind" : "FILE",
+        "name" : "search.sql",
+        "path" : "db/search.sql",
+        "line" : 1,
+        "language" : "SQL"
+      }, {
+        "id" : "web/",
+        "kind" : "FOLDER",
+        "name" : "web",
+        "path" : "web/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:web/package.json",
+        "kind" : "FILE",
+        "name" : "package.json",
+        "path" : "web/package.json",
+        "line" : 1,
+        "language" : "JSON"
+      }, {
+        "id" : "web/src/",
+        "kind" : "FOLDER",
+        "name" : "src",
+        "path" : "web/src/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:web/src/App.tsx",
+        "kind" : "FILE",
+        "name" : "App.tsx",
+        "path" : "web/src/App.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/Cart.tsx",
+        "kind" : "FILE",
+        "name" : "Cart.tsx",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/Search.tsx",
+        "kind" : "FILE",
+        "name" : "Search.tsx",
+        "path" : "web/src/Search.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/cart.ts",
+        "kind" : "FILE",
+        "name" : "cart.ts",
+        "path" : "web/src/cart.ts",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/money.js",
+        "kind" : "FILE",
+        "name" : "money.js",
+        "path" : "web/src/money.js",
+        "line" : 1,
+        "language" : "JavaScript"
+      }, {
+        "id" : "service:compose.yaml#web",
+        "kind" : "SERVICE",
+        "name" : "web",
+        "path" : "compose.yaml",
+        "line" : 2,
+        "language" : ""
+      }, {
+        "id" : "service:compose.yaml#db",
+        "kind" : "SERVICE",
+        "name" : "db",
+        "path" : "compose.yaml",
+        "line" : 9,
+        "language" : ""
+      }, {
+        "id" : "service:compose.yaml#api",
+        "kind" : "SERVICE",
+        "name" : "api",
+        "path" : "compose.yaml",
+        "line" : 12,
+        "language" : ""
+      }, {
+        "id" : "module:api/app.py",
+        "kind" : "MODULE",
+        "name" : "app.py",
+        "path" : "api/app.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/cart.py",
+        "kind" : "MODULE",
+        "name" : "cart.py",
+        "path" : "api/cart.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/discounts.py",
+        "kind" : "MODULE",
+        "name" : "discounts.py",
+        "path" : "api/discounts.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/pricing.py",
+        "kind" : "MODULE",
+        "name" : "pricing.py",
+        "path" : "api/pricing.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/search.py",
+        "kind" : "MODULE",
+        "name" : "search.py",
+        "path" : "api/search.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:web/src/App.tsx",
+        "kind" : "MODULE",
+        "name" : "App.tsx",
+        "path" : "web/src/App.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/Cart.tsx",
+        "kind" : "MODULE",
+        "name" : "Cart.tsx",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/Search.tsx",
+        "kind" : "MODULE",
+        "name" : "Search.tsx",
+        "path" : "web/src/Search.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/cart.ts",
+        "kind" : "MODULE",
+        "name" : "cart.ts",
+        "path" : "web/src/cart.ts",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/money.js",
+        "kind" : "MODULE",
+        "name" : "money.js",
+        "path" : "web/src/money.js",
+        "line" : 1,
+        "language" : "JavaScript"
+      } ],
+      "links" : [ {
+        "from" : "root",
+        "to" : "file:README.md",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "README.md",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "api/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/app.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/app.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/cart.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/cart.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/discounts.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/discounts.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/pricing.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/pricing.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/search.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/search.py",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "file:compose.yaml",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "compose.yaml",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "db/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "db/",
+        "line" : 0
+      }, {
+        "from" : "db/",
+        "to" : "file:db/schema.sql",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "db/schema.sql",
+        "line" : 0
+      }, {
+        "from" : "db/",
+        "to" : "file:db/search.sql",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "db/search.sql",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "web/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/",
+        "line" : 0
+      }, {
+        "from" : "web/",
+        "to" : "file:web/package.json",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/package.json",
+        "line" : 0
+      }, {
+        "from" : "web/",
+        "to" : "web/src/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/App.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/App.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/Cart.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/Cart.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/Search.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/Search.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/cart.ts",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/cart.ts",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/money.js",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/money.js",
+        "line" : 0
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#web",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 2
+      }, {
+        "from" : "service:compose.yaml#web",
+        "to" : "web/",
+        "basis" : "STRUCTURAL",
+        "relation" : "build context",
+        "path" : "compose.yaml",
+        "line" : 3
+      }, {
+        "from" : "service:compose.yaml#web",
+        "to" : "service:compose.yaml#api",
+        "basis" : "DECLARED",
+        "relation" : "depends on",
+        "path" : "compose.yaml",
+        "line" : 7
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#db",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 9
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#api",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 12
+      }, {
+        "from" : "service:compose.yaml#api",
+        "to" : "api/",
+        "basis" : "STRUCTURAL",
+        "relation" : "build context",
+        "path" : "compose.yaml",
+        "line" : 13
+      }, {
+        "from" : "service:compose.yaml#api",
+        "to" : "service:compose.yaml#db",
+        "basis" : "DECLARED",
+        "relation" : "depends on",
+        "path" : "compose.yaml",
+        "line" : 15
+      }, {
+        "from" : "file:api/app.py",
+        "to" : "module:api/app.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/app.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/app.py",
+        "to" : "module:api/cart.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/app.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/app.py",
+        "to" : "module:api/search.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/app.py",
+        "line" : 2
+      }, {
+        "from" : "file:api/cart.py",
+        "to" : "module:api/cart.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/cart.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/cart.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/cart.py",
+        "line" : 1
+      }, {
+        "from" : "file:api/discounts.py",
+        "to" : "module:api/discounts.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/discounts.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/discounts.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/discounts.py",
+        "line" : 2
+      }, {
+        "from" : "file:api/pricing.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/pricing.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/pricing.py",
+        "to" : "module:api/discounts.py",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "api/pricing.py",
+        "line" : 1
+      }, {
+        "from" : "file:api/search.py",
+        "to" : "module:api/search.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/search.py",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/App.tsx",
+        "to" : "module:web/src/App.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/App.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/App.tsx",
+        "to" : "module:web/src/Cart.tsx",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/App.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/App.tsx",
+        "to" : "module:web/src/Search.tsx",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/App.tsx",
+        "line" : 2
+      }, {
+        "from" : "file:web/src/Cart.tsx",
+        "to" : "module:web/src/Cart.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/Cart.tsx",
+        "to" : "module:web/src/cart.ts",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/Search.tsx",
+        "to" : "module:web/src/Search.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/Search.tsx",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/cart.ts",
+        "to" : "module:web/src/cart.ts",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/cart.ts",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/cart.ts",
+        "to" : "module:web/src/money.js",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/cart.ts",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/money.js",
+        "to" : "module:web/src/money.js",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/money.js",
+        "line" : 1
+      } ],
+      "technologies" : [ {
+        "name" : "PostgreSQL",
+        "path" : "compose.yaml",
+        "line" : 10
+      }, {
+        "name" : "Docker Compose",
+        "path" : "compose.yaml",
+        "line" : 1
+      }, {
+        "name" : "npm",
+        "path" : "web/package.json",
+        "line" : 1
+      }, {
+        "name" : "React",
+        "path" : "web/package.json",
+        "line" : 4
+      }, {
+        "name" : "TypeScript",
+        "path" : "web/package.json",
+        "line" : 5
+      } ],
+      "issues" : [ {
+        "problem" : "UNRESOLVED",
+        "path" : "api/search.py",
+        "line" : 1,
+        "detail" : "dataclasses"
+      }, {
+        "problem" : "UNRESOLVED",
+        "path" : "web/src/Search.tsx",
+        "line" : 1,
+        "detail" : "react"
+      } ],
+      "coverage" : {
+        "README.md" : "STRUCTURE_ONLY",
+        "api/app.py" : "ANALYZED",
+        "api/cart.py" : "ANALYZED",
+        "api/discounts.py" : "ANALYZED",
+        "api/pricing.py" : "ANALYZED",
+        "api/search.py" : "ANALYZED",
+        "compose.yaml" : "MANIFEST",
+        "db/schema.sql" : "STRUCTURE_ONLY",
+        "db/search.sql" : "STRUCTURE_ONLY",
+        "web/package.json" : "MANIFEST",
+        "web/src/App.tsx" : "ANALYZED",
+        "web/src/Cart.tsx" : "ANALYZED",
+        "web/src/Search.tsx" : "ANALYZED",
+        "web/src/cart.ts" : "ANALYZED",
+        "web/src/money.js" : "ANALYZED"
+      }
+    },
+    "cycles" : [ [ "module:api/discounts.py", "module:api/pricing.py" ] ],
+    "routes" : {
+      "module:api/app.py" : {
+        "uses" : {
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 1,
+            "predecessor" : "module:api/app.py"
+          },
+          "module:api/search.py" : {
+            "id" : "module:api/search.py",
+            "distance" : 1,
+            "predecessor" : "module:api/app.py"
+          },
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 2,
+            "predecessor" : "module:api/cart.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 3,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : { }
+      },
+      "module:api/cart.py" : {
+        "uses" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/cart.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 2,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 1,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/discounts.py" : {
+        "uses" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/discounts.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/discounts.py"
+          },
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 2,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 3,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/pricing.py" : {
+        "uses" : {
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 2,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/search.py" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 1,
+            "predecessor" : "module:api/search.py"
+          }
+        }
+      },
+      "module:web/src/App.tsx" : {
+        "uses" : {
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/App.tsx"
+          },
+          "module:web/src/Search.tsx" : {
+            "id" : "module:web/src/Search.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/App.tsx"
+          },
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 2,
+            "predecessor" : "module:web/src/Cart.tsx"
+          },
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 3,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : { }
+      },
+      "module:web/src/Cart.tsx" : {
+        "uses" : {
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Cart.tsx"
+          },
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 2,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : {
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "module:web/src/Search.tsx" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Search.tsx"
+          }
+        }
+      },
+      "module:web/src/cart.ts" : {
+        "uses" : {
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 1,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : {
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/cart.ts"
+          },
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 2,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "module:web/src/money.js" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 1,
+            "predecessor" : "module:web/src/money.js"
+          },
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 2,
+            "predecessor" : "module:web/src/cart.ts"
+          },
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 3,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "service:compose.yaml#api" : {
+        "uses" : {
+          "service:compose.yaml#db" : {
+            "id" : "service:compose.yaml#db",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        },
+        "usedBy" : {
+          "service:compose.yaml#web" : {
+            "id" : "service:compose.yaml#web",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        }
+      },
+      "service:compose.yaml#db" : {
+        "uses" : { },
+        "usedBy" : {
+          "service:compose.yaml#api" : {
+            "id" : "service:compose.yaml#api",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#db"
+          },
+          "service:compose.yaml#web" : {
+            "id" : "service:compose.yaml#web",
+            "distance" : 2,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        }
+      },
+      "service:compose.yaml#web" : {
+        "uses" : {
+          "service:compose.yaml#api" : {
+            "id" : "service:compose.yaml#api",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#web"
+          },
+          "service:compose.yaml#db" : {
+            "id" : "service:compose.yaml#db",
+            "distance" : 2,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        },
+        "usedBy" : { }
+      }
+    },
+    "summary" : {
+      "repository" : "The selected files include Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. Top-level folders in this selection include api/, db/ and web/.",
+      "architecture" : "web declares a dependency on api (compose.yaml:7). api declares a dependency on db (compose.yaml:15). app.py appears to use cart.py (api/app.py:1). Compose defines services including web, db and api.",
+      "documentation" : {
+        "path" : "README.md",
+        "line" : 3
+      },
+      "files" : {
+        "README.md" : {
+          "role" : "README.md contains project documentation. The linked excerpt gives a starting point for understanding this document.",
+          "declarations" : [ ],
+          "comment" : {
+            "path" : "README.md",
+            "line" : 3
+          }
+        },
+        "api/app.py" : {
+          "role" : "app.py is a Python source file. Its name suggests a possible entry point. It appears to map route names to handlers. It references api/cart.py and api/search.py.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "api/cart.py" : {
+          "role" : "cart.py contains Python declarations such as checkout. It appears to apply price to each entry in items and add the results. It references api/pricing.py. Changes here could affect api/app.py directly.",
+          "declarations" : [ {
+            "name" : "checkout",
+            "line" : 3
+          } ],
+          "comment" : null
+        },
+        "api/discounts.py" : {
+          "role" : "discounts.py contains Python declarations such as amount. It references api/pricing.py. Changes here could affect api/pricing.py directly.",
+          "declarations" : [ {
+            "name" : "amount",
+            "line" : 1
+          } ],
+          "comment" : null
+        },
+        "api/pricing.py" : {
+          "role" : "pricing.py contains Python declarations such as price. It appears to subtract the result of discounts.amount from item.cost. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
+          "declarations" : [ {
+            "name" : "price",
+            "line" : 3
+          } ],
+          "comment" : null
+        },
+        "api/search.py" : {
+          "role" : "search.py contains Python declarations such as Match, tokens and rank. It appears to sort results. Changes here could affect api/app.py directly.",
+          "declarations" : [ {
+            "name" : "Match",
+            "line" : 4
+          }, {
+            "name" : "tokens",
+            "line" : 8
+          }, {
+            "name" : "rank",
+            "line" : 11
+          }, {
+            "name" : "search",
+            "line" : 21
+          } ],
+          "comment" : null
+        },
+        "compose.yaml" : {
+          "role" : "compose.yaml configures the web, db and api services with Docker Compose. It declares that web depends on api and api depends on db. The configuration includes a PostgreSQL image. Changes here can affect how these services are built or started.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "db/schema.sql" : {
+          "role" : "Structure only. schema.sql has no specialized dependency analysis. It appears to define the products table.",
+          "declarations" : [ {
+            "name" : "products",
+            "line" : 1
+          } ],
+          "comment" : null
+        },
+        "db/search.sql" : {
+          "role" : "Structure only. search.sql has no specialized dependency analysis. It appears to define the products_search index and define the product_names view.",
+          "declarations" : [ {
+            "name" : "products_search",
+            "line" : 1
+          }, {
+            "name" : "product_names",
+            "line" : 4
+          } ],
+          "comment" : null
+        },
+        "web/package.json" : {
+          "role" : "package.json describes an npm package. Its listed dependencies include React and TypeScript. Changes to these declarations can affect the packages used by this project.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "web/src/App.tsx" : {
+          "role" : "App.tsx contains TypeScript declarations such as App. Its name suggests a possible entry point. It appears to render Search and Cart in the interface. It references web/src/Cart.tsx and web/src/Search.tsx.",
+          "declarations" : [ {
+            "name" : "App",
+            "line" : 4
+          } ],
+          "comment" : null
+        },
+        "web/src/Cart.tsx" : {
+          "role" : "Cart.tsx contains TypeScript declarations such as Cart. It appears to render <aside> elements. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
+          "declarations" : [ {
+            "name" : "Cart",
+            "line" : 2
+          } ],
+          "comment" : null
+        },
+        "web/src/Search.tsx" : {
+          "role" : "Search.tsx contains TypeScript declarations such as Product, Props and maxResults. It appears to filter values and render <section> and <ul> elements. Changes here could affect web/src/App.tsx directly.",
+          "declarations" : [ {
+            "name" : "Product",
+            "line" : 3
+          }, {
+            "name" : "Props",
+            "line" : 8
+          }, {
+            "name" : "maxResults",
+            "line" : 12
+          }, {
+            "name" : "Search",
+            "line" : 14
+          }, {
+            "name" : "query",
+            "line" : 16
+          }, {
+            "name" : "matches",
+            "line" : 18
+          } ],
+          "comment" : null
+        },
+        "web/src/cart.ts" : {
+          "role" : "cart.ts contains TypeScript declarations such as total. It appears to add values together. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
+          "declarations" : [ {
+            "name" : "total",
+            "line" : 2
+          } ],
+          "comment" : null
+        },
+        "web/src/money.js" : {
+          "role" : "money.js contains JavaScript declarations such as format. It appears to format numbers to a fixed precision. Changes here could affect web/src/cart.ts directly.",
+          "declarations" : [ {
+            "name" : "format",
+            "line" : 1
+          } ],
+          "comment" : null
+        }
+      },
+      "items" : {
+        "api/" : "api/ contains 5 selected files (Python). Compose uses this folder to build api. Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
+        "db/" : "db/ contains 2 selected files (SQL). Its SQL statements define database objects including products, products_search and product_names. Its broader role is unclear from the selected files.",
+        "service:compose.yaml#api" : "compose.yaml defines api as a service. Its build uses the files in api/. It declares a dependency on db. Changes here could affect web directly.",
+        "service:compose.yaml#db" : "compose.yaml defines db as a service. Changes here could affect api directly.",
+        "service:compose.yaml#web" : "compose.yaml defines web as a service. Its build uses the files in web/. It declares a dependency on api.",
+        "web/" : "web/ contains 6 selected files (JSON, TypeScript and JavaScript). Compose uses this folder to build web. Declarations here include App, Cart and Product. In the service configuration, web depends on api.",
+        "web/src/" : "web/src/ contains 5 selected files (TypeScript and JavaScript). Its name suggests it holds project source. Declarations here include App, Cart and Product."
+      }
+    }
+  },
+  "fix/cart" : {
+    "files" : {
+      "README.md" : "# Storefront\n\nA local storefront example with a React web client, Python API and PostgreSQL database.\n",
+      "api/app.py" : "from .cart import checkout\nfrom .search import search\n\nroutes = {'cart': checkout, 'search': search}",
+      "api/cart.py" : "from .pricing import price\n\ndef checkout(items):\n    return round(sum(price(item) for item in items), 2)",
+      "api/discounts.py" : "def amount(item):\n    from .pricing import price\n    return price(item.bundle) if item.bundle else 0",
+      "api/pricing.py" : "from . import discounts\n\ndef price(item):\n    return item.cost - discounts.amount(item)",
+      "api/search.py" : "def search(products, term):\n    query = term.lower()\n    return [\n        p\n        for p in products\n        if query in p.name.lower()\n    ]\n# Only exact substrings are supported.",
+      "compose.yaml" : "services:\n  web:\n    build: ./web\n    ports:\n      - \"3000:3000\"\n    depends_on:\n      - api\n\n  db:\n    image: postgres:17\n\n  api:\n    build: ./api\n    depends_on:\n      - db\n",
+      "db/schema.sql" : "CREATE TABLE products (\n  id integer PRIMARY KEY,\n  name text NOT NULL\n);",
+      "web/package.json" : "{\n  \"name\": \"storefront\",\n  \"dependencies\": {\n    \"react\": \"19\",\n    \"typescript\": \"5\"\n  }\n}",
+      "web/src/App.tsx" : "import { Cart } from './Cart'\nimport { Search } from './Search'\n\nexport function App() {\n  return <main><Search /><Cart /></main>\n}",
+      "web/src/Cart.tsx" : "import { total } from './cart'\nexport function Cart() {\n  return <aside>{total([20, 12])}</aside>\n}",
+      "web/src/Search.tsx" : "export function Search() {\n  const label = 'Search'\n  return <input placeholder={label} />\n}",
+      "web/src/cart.ts" : "import { format } from './money.js'\nexport function total(prices: number[]) {\n  const cents = prices.map(p => Math.round(p * 100) / 100)\n  return format(cents.reduce((a, b) => a + b, 0))\n}",
+      "web/src/money.js" : "export const format = value => '$' + value.toFixed(2)"
+    },
+    "graph" : {
+      "nodes" : [ {
+        "id" : "root",
+        "kind" : "REPOSITORY",
+        "name" : "acme/storefront",
+        "path" : "",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:README.md",
+        "kind" : "FILE",
+        "name" : "README.md",
+        "path" : "README.md",
+        "line" : 1,
+        "language" : "Markdown"
+      }, {
+        "id" : "api/",
+        "kind" : "FOLDER",
+        "name" : "api",
+        "path" : "api/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:api/app.py",
+        "kind" : "FILE",
+        "name" : "app.py",
+        "path" : "api/app.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/cart.py",
+        "kind" : "FILE",
+        "name" : "cart.py",
+        "path" : "api/cart.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/discounts.py",
+        "kind" : "FILE",
+        "name" : "discounts.py",
+        "path" : "api/discounts.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/pricing.py",
+        "kind" : "FILE",
+        "name" : "pricing.py",
+        "path" : "api/pricing.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:api/search.py",
+        "kind" : "FILE",
+        "name" : "search.py",
+        "path" : "api/search.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "file:compose.yaml",
+        "kind" : "FILE",
+        "name" : "compose.yaml",
+        "path" : "compose.yaml",
+        "line" : 1,
+        "language" : "YAML"
+      }, {
+        "id" : "db/",
+        "kind" : "FOLDER",
+        "name" : "db",
+        "path" : "db/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:db/schema.sql",
+        "kind" : "FILE",
+        "name" : "schema.sql",
+        "path" : "db/schema.sql",
+        "line" : 1,
+        "language" : "SQL"
+      }, {
+        "id" : "web/",
+        "kind" : "FOLDER",
+        "name" : "web",
+        "path" : "web/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:web/package.json",
+        "kind" : "FILE",
+        "name" : "package.json",
+        "path" : "web/package.json",
+        "line" : 1,
+        "language" : "JSON"
+      }, {
+        "id" : "web/src/",
+        "kind" : "FOLDER",
+        "name" : "src",
+        "path" : "web/src/",
+        "line" : 0,
+        "language" : ""
+      }, {
+        "id" : "file:web/src/App.tsx",
+        "kind" : "FILE",
+        "name" : "App.tsx",
+        "path" : "web/src/App.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/Cart.tsx",
+        "kind" : "FILE",
+        "name" : "Cart.tsx",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/Search.tsx",
+        "kind" : "FILE",
+        "name" : "Search.tsx",
+        "path" : "web/src/Search.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/cart.ts",
+        "kind" : "FILE",
+        "name" : "cart.ts",
+        "path" : "web/src/cart.ts",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "file:web/src/money.js",
+        "kind" : "FILE",
+        "name" : "money.js",
+        "path" : "web/src/money.js",
+        "line" : 1,
+        "language" : "JavaScript"
+      }, {
+        "id" : "service:compose.yaml#web",
+        "kind" : "SERVICE",
+        "name" : "web",
+        "path" : "compose.yaml",
+        "line" : 2,
+        "language" : ""
+      }, {
+        "id" : "service:compose.yaml#db",
+        "kind" : "SERVICE",
+        "name" : "db",
+        "path" : "compose.yaml",
+        "line" : 9,
+        "language" : ""
+      }, {
+        "id" : "service:compose.yaml#api",
+        "kind" : "SERVICE",
+        "name" : "api",
+        "path" : "compose.yaml",
+        "line" : 12,
+        "language" : ""
+      }, {
+        "id" : "module:api/app.py",
+        "kind" : "MODULE",
+        "name" : "app.py",
+        "path" : "api/app.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/cart.py",
+        "kind" : "MODULE",
+        "name" : "cart.py",
+        "path" : "api/cart.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/discounts.py",
+        "kind" : "MODULE",
+        "name" : "discounts.py",
+        "path" : "api/discounts.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/pricing.py",
+        "kind" : "MODULE",
+        "name" : "pricing.py",
+        "path" : "api/pricing.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:api/search.py",
+        "kind" : "MODULE",
+        "name" : "search.py",
+        "path" : "api/search.py",
+        "line" : 1,
+        "language" : "Python"
+      }, {
+        "id" : "module:web/src/App.tsx",
+        "kind" : "MODULE",
+        "name" : "App.tsx",
+        "path" : "web/src/App.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/Cart.tsx",
+        "kind" : "MODULE",
+        "name" : "Cart.tsx",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/Search.tsx",
+        "kind" : "MODULE",
+        "name" : "Search.tsx",
+        "path" : "web/src/Search.tsx",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/cart.ts",
+        "kind" : "MODULE",
+        "name" : "cart.ts",
+        "path" : "web/src/cart.ts",
+        "line" : 1,
+        "language" : "TypeScript"
+      }, {
+        "id" : "module:web/src/money.js",
+        "kind" : "MODULE",
+        "name" : "money.js",
+        "path" : "web/src/money.js",
+        "line" : 1,
+        "language" : "JavaScript"
+      } ],
+      "links" : [ {
+        "from" : "root",
+        "to" : "file:README.md",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "README.md",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "api/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/app.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/app.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/cart.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/cart.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/discounts.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/discounts.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/pricing.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/pricing.py",
+        "line" : 0
+      }, {
+        "from" : "api/",
+        "to" : "file:api/search.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "api/search.py",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "file:compose.yaml",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "compose.yaml",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "db/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "db/",
+        "line" : 0
+      }, {
+        "from" : "db/",
+        "to" : "file:db/schema.sql",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "db/schema.sql",
+        "line" : 0
+      }, {
+        "from" : "root",
+        "to" : "web/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/",
+        "line" : 0
+      }, {
+        "from" : "web/",
+        "to" : "file:web/package.json",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/package.json",
+        "line" : 0
+      }, {
+        "from" : "web/",
+        "to" : "web/src/",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/App.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/App.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/Cart.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/Cart.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/Search.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/Search.tsx",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/cart.ts",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/cart.ts",
+        "line" : 0
+      }, {
+        "from" : "web/src/",
+        "to" : "file:web/src/money.js",
+        "basis" : "STRUCTURAL",
+        "relation" : "contains",
+        "path" : "web/src/money.js",
+        "line" : 0
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#web",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 2
+      }, {
+        "from" : "service:compose.yaml#web",
+        "to" : "web/",
+        "basis" : "STRUCTURAL",
+        "relation" : "build context",
+        "path" : "compose.yaml",
+        "line" : 3
+      }, {
+        "from" : "service:compose.yaml#web",
+        "to" : "service:compose.yaml#api",
+        "basis" : "DECLARED",
+        "relation" : "depends on",
+        "path" : "compose.yaml",
+        "line" : 7
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#db",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 9
+      }, {
+        "from" : "file:compose.yaml",
+        "to" : "service:compose.yaml#api",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "compose.yaml",
+        "line" : 12
+      }, {
+        "from" : "service:compose.yaml#api",
+        "to" : "api/",
+        "basis" : "STRUCTURAL",
+        "relation" : "build context",
+        "path" : "compose.yaml",
+        "line" : 13
+      }, {
+        "from" : "service:compose.yaml#api",
+        "to" : "service:compose.yaml#db",
+        "basis" : "DECLARED",
+        "relation" : "depends on",
+        "path" : "compose.yaml",
+        "line" : 15
+      }, {
+        "from" : "file:api/app.py",
+        "to" : "module:api/app.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/app.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/app.py",
+        "to" : "module:api/cart.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/app.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/app.py",
+        "to" : "module:api/search.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/app.py",
+        "line" : 2
+      }, {
+        "from" : "file:api/cart.py",
+        "to" : "module:api/cart.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/cart.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/cart.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/cart.py",
+        "line" : 1
+      }, {
+        "from" : "file:api/discounts.py",
+        "to" : "module:api/discounts.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/discounts.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/discounts.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "INFERRED",
+        "relation" : "from",
+        "path" : "api/discounts.py",
+        "line" : 2
+      }, {
+        "from" : "file:api/pricing.py",
+        "to" : "module:api/pricing.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/pricing.py",
+        "line" : 1
+      }, {
+        "from" : "module:api/pricing.py",
+        "to" : "module:api/discounts.py",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "api/pricing.py",
+        "line" : 1
+      }, {
+        "from" : "file:api/search.py",
+        "to" : "module:api/search.py",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "api/search.py",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/App.tsx",
+        "to" : "module:web/src/App.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/App.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/App.tsx",
+        "to" : "module:web/src/Cart.tsx",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/App.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/App.tsx",
+        "to" : "module:web/src/Search.tsx",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/App.tsx",
+        "line" : 2
+      }, {
+        "from" : "file:web/src/Cart.tsx",
+        "to" : "module:web/src/Cart.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/Cart.tsx",
+        "to" : "module:web/src/cart.ts",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/Cart.tsx",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/Search.tsx",
+        "to" : "module:web/src/Search.tsx",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/Search.tsx",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/cart.ts",
+        "to" : "module:web/src/cart.ts",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/cart.ts",
+        "line" : 1
+      }, {
+        "from" : "module:web/src/cart.ts",
+        "to" : "module:web/src/money.js",
+        "basis" : "INFERRED",
+        "relation" : "import",
+        "path" : "web/src/cart.ts",
+        "line" : 1
+      }, {
+        "from" : "file:web/src/money.js",
+        "to" : "module:web/src/money.js",
+        "basis" : "STRUCTURAL",
+        "relation" : "defines",
+        "path" : "web/src/money.js",
+        "line" : 1
+      } ],
+      "technologies" : [ {
+        "name" : "PostgreSQL",
+        "path" : "compose.yaml",
+        "line" : 10
+      }, {
+        "name" : "Docker Compose",
+        "path" : "compose.yaml",
+        "line" : 1
+      }, {
+        "name" : "npm",
+        "path" : "web/package.json",
+        "line" : 1
+      }, {
+        "name" : "React",
+        "path" : "web/package.json",
+        "line" : 4
+      }, {
+        "name" : "TypeScript",
+        "path" : "web/package.json",
+        "line" : 5
+      } ],
+      "issues" : [ ],
+      "coverage" : {
+        "README.md" : "STRUCTURE_ONLY",
+        "api/app.py" : "ANALYZED",
+        "api/cart.py" : "ANALYZED",
+        "api/discounts.py" : "ANALYZED",
+        "api/pricing.py" : "ANALYZED",
+        "api/search.py" : "ANALYZED",
+        "compose.yaml" : "MANIFEST",
+        "db/schema.sql" : "STRUCTURE_ONLY",
+        "web/package.json" : "MANIFEST",
+        "web/src/App.tsx" : "ANALYZED",
+        "web/src/Cart.tsx" : "ANALYZED",
+        "web/src/Search.tsx" : "ANALYZED",
+        "web/src/cart.ts" : "ANALYZED",
+        "web/src/money.js" : "ANALYZED"
+      }
+    },
+    "cycles" : [ [ "module:api/discounts.py", "module:api/pricing.py" ] ],
+    "routes" : {
+      "module:api/app.py" : {
+        "uses" : {
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 1,
+            "predecessor" : "module:api/app.py"
+          },
+          "module:api/search.py" : {
+            "id" : "module:api/search.py",
+            "distance" : 1,
+            "predecessor" : "module:api/app.py"
+          },
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 2,
+            "predecessor" : "module:api/cart.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 3,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : { }
+      },
+      "module:api/cart.py" : {
+        "uses" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/cart.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 2,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 1,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/discounts.py" : {
+        "uses" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/discounts.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/pricing.py" : {
+            "id" : "module:api/pricing.py",
+            "distance" : 1,
+            "predecessor" : "module:api/discounts.py"
+          },
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 2,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 3,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/pricing.py" : {
+        "uses" : {
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          }
+        },
+        "usedBy" : {
+          "module:api/cart.py" : {
+            "id" : "module:api/cart.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/discounts.py" : {
+            "id" : "module:api/discounts.py",
+            "distance" : 1,
+            "predecessor" : "module:api/pricing.py"
+          },
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 2,
+            "predecessor" : "module:api/cart.py"
+          }
+        }
+      },
+      "module:api/search.py" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:api/app.py" : {
+            "id" : "module:api/app.py",
+            "distance" : 1,
+            "predecessor" : "module:api/search.py"
+          }
+        }
+      },
+      "module:web/src/App.tsx" : {
+        "uses" : {
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/App.tsx"
+          },
+          "module:web/src/Search.tsx" : {
+            "id" : "module:web/src/Search.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/App.tsx"
+          },
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 2,
+            "predecessor" : "module:web/src/Cart.tsx"
+          },
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 3,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : { }
+      },
+      "module:web/src/Cart.tsx" : {
+        "uses" : {
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Cart.tsx"
+          },
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 2,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : {
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "module:web/src/Search.tsx" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/Search.tsx"
+          }
+        }
+      },
+      "module:web/src/cart.ts" : {
+        "uses" : {
+          "module:web/src/money.js" : {
+            "id" : "module:web/src/money.js",
+            "distance" : 1,
+            "predecessor" : "module:web/src/cart.ts"
+          }
+        },
+        "usedBy" : {
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 1,
+            "predecessor" : "module:web/src/cart.ts"
+          },
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 2,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "module:web/src/money.js" : {
+        "uses" : { },
+        "usedBy" : {
+          "module:web/src/cart.ts" : {
+            "id" : "module:web/src/cart.ts",
+            "distance" : 1,
+            "predecessor" : "module:web/src/money.js"
+          },
+          "module:web/src/Cart.tsx" : {
+            "id" : "module:web/src/Cart.tsx",
+            "distance" : 2,
+            "predecessor" : "module:web/src/cart.ts"
+          },
+          "module:web/src/App.tsx" : {
+            "id" : "module:web/src/App.tsx",
+            "distance" : 3,
+            "predecessor" : "module:web/src/Cart.tsx"
+          }
+        }
+      },
+      "service:compose.yaml#api" : {
+        "uses" : {
+          "service:compose.yaml#db" : {
+            "id" : "service:compose.yaml#db",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        },
+        "usedBy" : {
+          "service:compose.yaml#web" : {
+            "id" : "service:compose.yaml#web",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        }
+      },
+      "service:compose.yaml#db" : {
+        "uses" : { },
+        "usedBy" : {
+          "service:compose.yaml#api" : {
+            "id" : "service:compose.yaml#api",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#db"
+          },
+          "service:compose.yaml#web" : {
+            "id" : "service:compose.yaml#web",
+            "distance" : 2,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        }
+      },
+      "service:compose.yaml#web" : {
+        "uses" : {
+          "service:compose.yaml#api" : {
+            "id" : "service:compose.yaml#api",
+            "distance" : 1,
+            "predecessor" : "service:compose.yaml#web"
+          },
+          "service:compose.yaml#db" : {
+            "id" : "service:compose.yaml#db",
+            "distance" : 2,
+            "predecessor" : "service:compose.yaml#api"
+          }
+        },
+        "usedBy" : { }
+      }
+    },
+    "summary" : {
+      "repository" : "The selected files include Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. Top-level folders in this selection include api/, db/ and web/.",
+      "architecture" : "web declares a dependency on api (compose.yaml:7). api declares a dependency on db (compose.yaml:15). app.py appears to use cart.py (api/app.py:1). Compose defines services including web, db and api.",
+      "documentation" : {
+        "path" : "README.md",
+        "line" : 3
+      },
+      "files" : {
+        "README.md" : {
+          "role" : "README.md contains project documentation. The linked excerpt gives a starting point for understanding this document.",
+          "declarations" : [ ],
+          "comment" : {
+            "path" : "README.md",
+            "line" : 3
+          }
+        },
+        "api/app.py" : {
+          "role" : "app.py is a Python source file. Its name suggests a possible entry point. It appears to map route names to handlers. It references api/cart.py and api/search.py.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "api/cart.py" : {
+          "role" : "cart.py contains Python declarations such as checkout. It appears to round numeric values and apply price to each entry in items and add the results. It references api/pricing.py. Changes here could affect api/app.py directly.",
+          "declarations" : [ {
+            "name" : "checkout",
+            "line" : 3
+          } ],
+          "comment" : null
+        },
+        "api/discounts.py" : {
+          "role" : "discounts.py contains Python declarations such as amount. It references api/pricing.py. Changes here could affect api/pricing.py directly.",
+          "declarations" : [ {
+            "name" : "amount",
+            "line" : 1
+          } ],
+          "comment" : null
+        },
+        "api/pricing.py" : {
+          "role" : "pricing.py contains Python declarations such as price. It appears to subtract the result of discounts.amount from item.cost. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
+          "declarations" : [ {
+            "name" : "price",
+            "line" : 3
+          } ],
+          "comment" : null
+        },
+        "api/search.py" : {
+          "role" : "search.py contains Python declarations such as search. It appears to filter items by looking for query in the lowercase value of p.name. Changes here could affect api/app.py directly.",
+          "declarations" : [ {
+            "name" : "search",
+            "line" : 1
+          } ],
+          "comment" : {
+            "path" : "api/search.py",
+            "line" : 8
+          }
+        },
+        "compose.yaml" : {
+          "role" : "compose.yaml configures the web, db and api services with Docker Compose. It declares that web depends on api and api depends on db. The configuration includes a PostgreSQL image. Changes here can affect how these services are built or started.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "db/schema.sql" : {
+          "role" : "Structure only. schema.sql has no specialized dependency analysis. It appears to define the products table.",
+          "declarations" : [ {
+            "name" : "products",
+            "line" : 1
+          } ],
+          "comment" : null
+        },
+        "web/package.json" : {
+          "role" : "package.json describes an npm package. Its listed dependencies include React and TypeScript. Changes to these declarations can affect the packages used by this project.",
+          "declarations" : [ ],
+          "comment" : null
+        },
+        "web/src/App.tsx" : {
+          "role" : "App.tsx contains TypeScript declarations such as App. Its name suggests a possible entry point. It appears to render Search and Cart in the interface. It references web/src/Cart.tsx and web/src/Search.tsx.",
+          "declarations" : [ {
+            "name" : "App",
+            "line" : 4
+          } ],
+          "comment" : null
+        },
+        "web/src/Cart.tsx" : {
+          "role" : "Cart.tsx contains TypeScript declarations such as Cart. It appears to render <aside> elements. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
+          "declarations" : [ {
+            "name" : "Cart",
+            "line" : 2
+          } ],
+          "comment" : null
+        },
+        "web/src/Search.tsx" : {
+          "role" : "Search.tsx contains TypeScript declarations such as Search and label. It appears to render <input> elements. Changes here could affect web/src/App.tsx directly.",
+          "declarations" : [ {
+            "name" : "Search",
+            "line" : 1
+          }, {
+            "name" : "label",
+            "line" : 2
+          } ],
+          "comment" : null
+        },
+        "web/src/cart.ts" : {
+          "role" : "cart.ts contains TypeScript declarations such as total and cents. It appears to round numeric values and add values together. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
+          "declarations" : [ {
+            "name" : "total",
+            "line" : 2
+          }, {
+            "name" : "cents",
+            "line" : 3
+          } ],
+          "comment" : null
+        },
+        "web/src/money.js" : {
+          "role" : "money.js contains JavaScript declarations such as format. It appears to format numbers to a fixed precision. Changes here could affect web/src/cart.ts directly.",
+          "declarations" : [ {
+            "name" : "format",
+            "line" : 1
+          } ],
+          "comment" : null
+        }
+      },
+      "items" : {
+        "api/" : "api/ contains 5 selected files (Python). Compose uses this folder to build api. Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
+        "db/" : "db/ contains 1 selected file (SQL). Its SQL statements define database objects including products. Its broader role is unclear from the selected files.",
+        "service:compose.yaml#api" : "compose.yaml defines api as a service. Its build uses the files in api/. It declares a dependency on db. Changes here could affect web directly.",
+        "service:compose.yaml#db" : "compose.yaml defines db as a service. Changes here could affect api directly.",
+        "service:compose.yaml#web" : "compose.yaml defines web as a service. Its build uses the files in web/. It declares a dependency on api.",
+        "web/" : "web/ contains 6 selected files (JSON, TypeScript and JavaScript). Compose uses this folder to build web. Declarations here include App, Cart and Search. In the service configuration, web depends on api.",
+        "web/src/" : "web/src/ contains 5 selected files (TypeScript and JavaScript). Its name suggests it holds project source. Declarations here include App, Cart and Search."
+      }
+    }
+  }
+}

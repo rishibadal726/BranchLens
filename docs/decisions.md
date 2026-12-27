@@ -1,0 +1,139 @@
+# BranchLens design decisions
+
+## Goal 2 — A common graph with language-specific evidence
+
+The first public release should accept projects in any language. File structure is the baseline. The engine is ordinary Java 21 and does not depend on Spring controllers, HTTP or GitHub. The Spring application and standalone checkout demo have separate entry points.
+
+### From snapshot to graph
+
+1. `RepositoryAnalyzer.analyze(name, snapshot)` takes a map of relative path labels to text. It sorts paths, indexes folders and files, and records a language from a bounded extension and filename table. Unknown extensions stay visible. Excluded folders, suspicious paths, common secret filenames, missing text and NUL-bearing files receive skipped entries.
+2. `ManifestAnalyzer` examines the snapshot after indexing the folders. SnakeYAML composes syntax nodes without constructing user objects. It reads service names, list or map forms of `depends_on`, simple directory build contexts and PostgreSQL image names. npm manifests are checked as JSON. Selected npm declarations and build filenames provide technology evidence. No images, external manifests, packages or build steps are loaded.
+3. A `LanguageAnalyzer` selects languages via `supports` and contributes nodes, links and diagnostics for a read-only subset of the snapshot. The first registered analyzer accepting the language handles it. To extend the registry, add detection, implement that interface, register the analyzer and test both confirmed and ambiguous examples.
+4. `RepositoryGraph` separates repositories, folders, files, modules, classes and services. IDs include their namespace. Each link records its source, target, basis, relation, path and line. Line 0 means the path itself is evidence. The builder checks endpoint existence and deduplicates evidence records.
+
+| Basis | Example | Traversed as a dependency |
+| --- | --- | --- |
+| STRUCTURAL | Folder contains a file, file defines a class, service names a build context | No |
+| DECLARED | Compose service lists another in depends_on | Yes |
+| INFERRED | A source reference or import resolves to a local candidate | Yes |
+
+Coverage is per path. `ANALYZED` means a specialized pass ran successfully, not that all references resolved. `MANIFEST` indicates manifest analysis. `STRUCTURE_ONLY` includes unsupported languages. `SKIPPED` reports exclusions and parse failures. A file can still be present in the tree when its syntax fails. Issues separate skipped paths, unresolved references (including external libraries), ambiguity and unsupported constructs.
+
+### Resolution limits
+
+- The existing JavaParser API remains usable through `JavaAnalyzer.analyze`. The graph adapter uses the same pass. Package-qualified names, explicit imports and same-package types are supported. Duplicate types, conflicting imports and shadowing member types are handled conservatively. Nested declarations, wildcard-only imports, method-call targets, local variable types and full compiler semantics are outside coverage. Up to five distinct evidence entries are kept per type pair.
+- Tree-sitter parses syntax locally using bundled native grammars. JavaScript and TypeScript use unique relative filenames or index candidates. Bare packages, path aliases, package exports, transpiler rewrites and computed imports are not resolved. CommonJS detection is syntactic and cannot prove that require is the runtime loader.
+- Python uses the repository root for absolute modules and the importing package for relative ones. It checks module files and package initializers. A named from-import resolves the stated module, without inferring the origin of a re-export. There is no interpreter, custom import hook, environment search or symbol table.
+- Unsupported files retain structure. Manifest detection is intentionally limited. Filenames indicate tooling, not installed versions. No cross-service runtime traffic is inferred. A missing edge may reflect unsupported syntax or incomplete input.
+
+### Graph algorithms
+
+`DependencyGraph` indexes outgoing and incoming dependency neighbors in sets. Breadth-first search visits each reachable vertex once, records hop count and predecessor, and excludes the starting vertex from its own impact set. Following predecessors reconstructs a shortest path. Potential change impact means reverse reachability, with direct users at one step. Iterative Tarjan uses a stack of DFS frames and a separate active-component stack. Multi-node components and single-node self-loops count as cycles. Each traversal is linear in vertices plus edges.
+
+### Local examples and visual design
+
+[The storefront fixture](../server/fixtures/storefront.json) defines the main snapshot and two local overlays. [StorefrontTest](../server/src/test/java/com/branchlens/analysis/StorefrontTest.java) analyzes all three, precomputes traversal results and checks [the browser data](../client/src/data/storefront.json). After deliberately editing this fixture, regenerate from `server/` with Java 21 selected.
+
+```sh
+./mvnw -DrefreshExample=true -Dtest=StorefrontTest test
+./mvnw clean verify
+```
+
+This small example embeds only authored demonstration text so the browser can show exact evidence. Never use this bundling step for user source. The commit diagram is an illustration of the local history. File counts and line differences are calculated from the actual fixture snapshots. The example layout places the three known services in mockup order. Live repositories use a separate data path and graph layout.
+
+The homepage uses an original SVG, local Inter and Instrument Serif fonts and the supplied ivory, pine, sage, charcoal and gray palette. React Flow powers both graphs. The workspace stacks panels on small screens. The demo and live sessions have distinct hash routes. The external GitHub navigation link opens GitHub’s homepage only when selected.
+
+### Foundation retained
+
+Vite binds to 127.0.0.1 on port 5173. Its development proxy preserves the /api path to Spring Web MVC on port 8080. Goal 3 registers the analysis controller. Maven Wrapper 3.9.11, Java 21, Spring Boot 4.2.1, JavaParser 3.27.1, JUnit 5.13.4 and the npm lockfile keep builds reproducible. Git and Docker ignore local tools, generated output and common secret files.
+
+## Goal 3 — Local full-stack analysis
+
+### Data flow and trust boundary
+
+1. [The browser](../client/src/api/github.ts) accepts a GitHub project URL or `github.com/owner/name` shorthand. It rejects credentials, other hosts, ports, query strings, extra paths and fragments. Requests go to fixed public GitHub REST paths with credentials omitted, no redirects and no cache. The browser verifies the public name, reads branches in pages of 100 and resolves an exact commit and its tree. The Git commit request avoids downloading patches during preview. Current repository description and language byte counts can differ from the selected commit.
+2. [Preview](../client/src/components/Preview.tsx) shows a suggested, editable selection with exclusions and sizes. Truncated trees and mismatched identifiers stop import. After confirmation the browser reads pinned files and checks object IDs, byte lengths and UTF-8 text. Goal 3.1 describes the two download paths below. A failed file gets a reason. On rate limit, remaining blob requests stop. Readable files can still form a partial snapshot. Empty selections never reach the API.
+3. The browser posts text to the same origin. Vite proxies it during development. For local use Maven can bundle an existing client build into the JAR. Spring binds to loopback and never fetches a supplied URL or writes a checkout. The server validates metadata and treats the claimed revision as caller-supplied. GitHub provenance is checked by the browser. A direct API caller can claim a different origin.
+4. The server passes only relative path labels and text to the existing Java engine. Parsing uses static analysis. No subprocess, repository installer, build, test, annotation processor or external AI is involved. No database, server-side snapshot cache or source logging was added. The browser retains the selection in memory to show source references. Leaving live mode or refreshing drops that session.
+
+### POST /api/analyze
+
+Send uncompressed UTF-8 `application/json`. The following is a synthetic input example.
+
+```json
+{
+  "repository": "sample/project",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "files": [
+    {"path": "src/A.java", "mode": "100644", "text": "class A { B value; }"},
+    {"path": "src/B.java", "mode": "100644", "text": "class B {}"}
+  ]
+}
+```
+
+All fields are required. Duplicate keys and extra fields are rejected. The revision is 40 lowercase hexadecimal digits. Paths must be unique and relative with at most 512 characters and 40 segments. Only regular modes `100644` and `100755` are allowed. Executable permission carries no execution behavior. The browser and server screen common credential filenames and markers, generated and vendor paths, binary content and Git LFS pointers. Git modes exclude symlinks and submodules. These are best-effort filters. Review the selection before submitting.
+
+[Validation](../server/src/main/java/com/branchlens/api/SnapshotValidator.java) enforces 1–128 files, 64 KiB per file, 2 MiB total text and 4 MiB for the whole JSON body including escaping. The body read is bounded even without a Content-Length header. [AnalysisService](../server/src/main/java/com/branchlens/api/AnalysisService.java) allows one job and waits up to 10 seconds. Additional result limits are 1,024 nodes, 5,000 links, 3,000 issues and 40,000 combined traversal visits. These checks bound returned graphs. They do not isolate parser memory or guarantee termination of native calls. A timed-out job retains its slot until its worker exits.
+
+A successful HTTP 200 response uses [AnalysisResult](../server/src/main/java/com/branchlens/model/AnalysisResult.java).
+
+| Field | Meaning |
+| --- | --- |
+| `repository`, `revision` | Snapshot identity, checked against the preview before display |
+| `graph` | Nodes, evidence links, technologies, issues and coverage keyed by path |
+| `routes[id].uses`, `routes[id].usedBy` | Reachable IDs with BFS distance and predecessor for reconstructing shortest paths and potential impact |
+| `cycles` | Groups from Tarjan's strongly connected components, including self-cycles |
+| `summary` | Repository and architecture descriptions, optional documentation location and per-file role, possible declarations and comment location. The additive `items` map holds folder and service explanations by graph ID |
+| `partial` | Issues in the submitted subset. The browser also considers excluded, unread and unselected paths. Check per-file coverage for unsupported languages. |
+
+Responses carry `Cache-Control: no-store`. [The controller](../server/src/main/java/com/branchlens/api/AnalysisController.java) returns errors such as `{"code":"BUSY","message":"Another analysis is running. Try again shortly."}` without request text or stack traces. Statuses include 400 invalid snapshot, 413 size or graph limit, 415 media type or encoding, 422 analysis failure, 429 busy, 503 interrupted, 504 deadline and 500 unexpected failure. An individual syntax error can instead produce HTTP 200 with a skipped file.
+
+### Interpreting the workspace
+
+- [Summaries](../server/src/main/java/com/branchlens/analysis/Summaries.java) use the selected tree, technology markers and evidence links. The browser quotes a short documentation or comment excerpt using its location. Declarations use bounded line patterns and filename roles are hints. Documentation may be stale. The details panel aggregates selected folder contents, crossing relationships and potential impact. Unselected files have path information only.
+- Architecture prioritizes Compose services, then resolved code relationships, then a structural tree. Six children or components are shown per page. The dependency graph starts with up to 18 nodes and can show a selected shortest path. Both views keep structural membership separate from dependency traversal.
+- [Comparisons](../client/src/pages/LiveBranches.tsx) use two pinned revisions and GitHub's three-dot comparison. Changes run from their common ancestor to the comparison tip. Only returned parents create lines in the diagram, which shows up to ten commits. Additional pages, absent file lists, the 300-file boundary and short commit lists trigger incomplete-result messaging. Counts cover returned files. Missing or filtered patches have no fabricated diff. Import and configuration line changes are hints. Potential impact uses the labeled analyzed snapshot, which may differ from the compared tips.
+- [JSON export](../client/src/api/report.ts) explicitly selects repository, revision, language counts, graph metadata, paths, identifiers, evidence locations, coverage, cycles and issue categories. It omits file bodies, documentation, comments, patch text and free-form issue details. Names and paths are still visible. Share links contain only `#share?repo=owner%2Fname&rev=<sha>`. Opening one validates the fragment locally, asks before contacting GitHub and repeats public repository, commit and selection checks.
+
+## Goal 3.1 — Capacity and explanations
+
+### Selecting and reading a repository
+
+**Select all** includes every eligible path at this revision across result pages and search filters. The folder picker adds or removes an entire subtree and leaves unrelated choices alone. Its first 200 matches can be narrowed with search. Individual checkboxes remain independent. **Select top matches** replaces the selection with a suggestion that fits count and byte budgets, prioritizing root documentation, manifests and source. The preview identifies oversize selections before downloading bodies.
+
+We investigated [GitHub's commit-specific archives](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives). A ZIP probe for octocat/Hello-World at `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d` returned HTTP 200 from codeload, but its access-control header authorized only `https://render.githubusercontent.com`. A loopback browser could read the same revision's raw README. Using the archive would also transfer excluded contents and require decompression limits. We kept downloads in the browser. No archive extraction, additional server fetches or proxy services were added.
+
+- For up to 12 selected files, use sequential REST blobs with SHA and size checks. Over 12, fetch up to four raw files concurrently from `raw.githubusercontent.com` using the verified public name, full commit and separately encoded path segments. The threshold keeps the existing small-selection flow available. Raw reads reduce REST quota use, but still need an HTTP request per distinct file body.
+- Read raw bytes into a buffer sized by the pinned tree entry. Cancel on overflow. Match the length and the Git blob ID using the browser's built-in digest over Git's blob header and bytes. Reject mismatches, decoding failures, credential markers and common generated headers. Group identical blob IDs and sizes to reuse a download. Reject redirects and omit credentials. Both paths honor cancellation and use per-request timeouts.
+- A rate limit stops subsequent groups. The active group can finish. Report unread files separately, with retry guidance when the browser can read the response headers. Partial analysis uses the remaining validated files. If every file fails, no analysis request is sent.
+- Submit one bounded snapshot after reading the groups. The server builds one repository index and computes graph links, BFS routes, cycles and summaries once. An import can reference a file in the first or last group. Unread and unselected paths cannot supply dependency evidence.
+- The 4 MiB request limit applies to encoded JSON, including escaping. Tomcat can [discard up to 5 MiB of rejected request data](https://tomcat.apache.org/tomcat-11.0-doc/config/http.html) so a client just above the limit can receive the structured 413 error. This does not raise the analysis budget.
+
+### Measuring the limits
+
+[CapacityTest](../server/src/test/java/com/branchlens/api/CapacityTest.java) generates JavaScript files of 16 KiB each, connected in a ring. Each file has one import, a function and padding. Every module can reach every other module in both directions. The run used Java 21 with a 256 MiB heap, two warmups and five measured runs per size. Times include JSON validation, static parsing, graph algorithms, summaries and JSON serialization. Network, rendering and JVM startup are excluded.
+
+| Files | Text | Median | Range | Response bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 320 KiB | 24 ms | 23–25 ms | 89,811 |
+| 64 | 1 MiB | 72 ms | 71–72 ms | 820,475 |
+| 128 | 2 MiB | 144 ms | 143–146 ms | 3,225,717 |
+
+At 128 modules the ring already needs 32,512 forward and reverse visits. The response grows faster than the input. We chose the largest tested point as the local ceiling and kept independent graph limits and the 10-second deadline. Dense declarations or unusually complex syntax can still exceed these budgets. These measurements describe one workload on this Mac, not a throughput guarantee. The browser test also measured a peak of four concurrent reads.
+
+To repeat from `server/` with Java 21 selected on macOS, run the following commands. Only BranchLens test code runs.
+
+```sh
+./mvnw test-compile dependency:build-classpath -Dmdep.outputFile=target/benchmark-classpath
+java -Xmx256m -cp "target/classes:target/test-classes:$(cat target/benchmark-classpath)" com.branchlens.api.CapacityTest
+```
+
+### Context and reuse
+
+[SourceNotes](../server/src/main/java/com/branchlens/analysis/SourceNotes.java) extracts bounded declaration and behavior hints, including route annotations, JSX elements, SQL objects and simple data operations. Hints never add graph edges. [Summaries](../server/src/main/java/com/branchlens/analysis/Summaries.java) combines these with configuration, direct references, dependents and folder boundaries. It distinguishes explicit declarations from possible behavior. Unsupported files can have descriptive clues such as SQL declarations while retaining structure-only dependency coverage. README and comment excerpts resolve in memory from source locations. Text patterns can miss constructs or match strings and comments. Sparse evidence gets a short limitation.
+
+The Java [SummaryProvider](../server/src/main/java/com/branchlens/analysis/SummaryProvider.java) receives an item kind and at most five distinct observations. The default is local and deterministic. An optional provider can be passed to the Java summary generator. Empty output or failure falls back to the local observations. No provider SDK, external service, token or key is configured. Any future credentials must stay server-side and outside Git. Observations include names and paths, so sending even those would require a separate decision.
+
+The bundled example regenerates with the same Java summary writer used by live analysis. Both branch views use [ChangeSummary](../client/src/components/ChangeSummary.tsx) on available changed lines, counts and the selected dependency graph. It describes visible changes and potential effects. Missing patches cannot establish why code changed. No diff is sent to another service.
+
+The active tab reuses readable files at the same repository and commit. An unchanged successful path set reuses the whole analysis, including explanations. Changing paths regenerates the graph and summaries. One comparison is retained per active result and revision pair until replaced or refreshed. Returning home or reloading discards the live session. Shared links still require confirmation and public validation.

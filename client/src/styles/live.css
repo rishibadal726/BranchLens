@@ -1,0 +1,404 @@
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.dialog-options,
+.selection-actions,
+.revision,
+.view-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6em 1em;
+}
+.dialog-options,
+.selection-actions {
+  justify-content: space-between;
+  margin-top: 1em;
+}
+.dialog-options button,
+.selection-actions button,
+.revision button,
+.view-switch button {
+  color: var(--pine);
+  font-weight: 600;
+  min-height: 32px;
+}
+.dialog-options button:hover,
+.selection-actions button:hover,
+.revision button:hover,
+.view-switch button:hover {
+  text-decoration: underline;
+}
+.dialog-content .filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: 9px;
+  margin-top: 14px;
+}
+.dialog-content .filter input {
+  width: 100%;
+}
+.dialog-content summary,
+.live summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--pine);
+  padding: 0.5em 0;
+}
+.dialog-content .reference {
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.file-options {
+  max-height: 26svh;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  font-size: 0.93em;
+}
+.file-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.58em;
+  padding: 7px 3px;
+  cursor: pointer;
+}
+.file-options label:hover {
+  background: var(--sage);
+}
+.file-options input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--pine);
+  flex-shrink: 0;
+}
+.file-options small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.share-url {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.dialog-content [role='alert'],
+.live [role='alert'] {
+  color: var(--red);
+}
+.live.workspace {
+  font-size: clamp(16px, 1.25vw, 21px);
+}
+.live header .repo-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live header .branch-select {
+  max-width: 25vw;
+}
+.live header .new,
+.live header .brand {
+  flex-shrink: 0;
+}
+.live .revision {
+  padding: 0.35em var(--pad);
+  font-size: 0.87em;
+  border-bottom: 1px solid var(--line);
+  color: var(--pine);
+}
+.revision .push {
+  margin-left: auto;
+}
+.live .notice,
+.live > [role='alert'] {
+  padding: 8px var(--pad);
+  font-size: 0.91em;
+  background: var(--sage);
+  margin: 0;
+}
+.live .columns {
+  min-height: calc(100svh - 6em - 46px);
+  grid-template-columns: 24% minmax(0, 1fr) 28%;
+}
+.live .branches {
+  grid-template-columns: 25% minmax(0, 1fr);
+}
+.live .sidebar,
+.live .details,
+.live .comparison,
+.live .graph-panel {
+  max-height: calc(100svh - 6em - 46px);
+  min-height: 480px;
+  overflow: auto;
+}
+.live .graph-title {
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+  padding-bottom: 0;
+  max-height: 43%;
+  overflow: auto;
+}
+.live .graph-title h1,
+.live .sidebar h2,
+.live .details h2 {
+  font-size: 1.47em;
+}
+.live .graph-title p,
+.live .details p,
+.live .comparison p {
+  font-size: 0.91em;
+  line-height: 1.5;
+}
+.live .graph-title:has(.explanation[open]) {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.live .explanation,
+.live .history-panel {
+  font-size: 0.94em;
+  margin: 0.65em 0;
+}
+.live .explanation p {
+  margin: 0.5em 0;
+}
+.live .view-switch {
+  font-size: 0.81em;
+  padding-bottom: 0.4em;
+}
+.live .details .group {
+  padding: 0.95em 0;
+  margin: 1em 0;
+}
+.live .details section {
+  margin: 1em 0;
+}
+.live .details h3 {
+  font-size: 1.08em;
+}
+.live .details .proof,
+.live .details .reference,
+.live .evidence {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 0.93em;
+  min-height: 27px;
+  overflow-wrap: anywhere;
+}
+.live .evidence {
+  font-size: 0.79em;
+  color: var(--soft);
+  margin-bottom: 0.5em;
+}
+.live .details .primary {
+  margin: 0.7em 0;
+}
+.live .list button,
+.live .summary {
+  font-size: 0.92em;
+}
+.live .list button span {
+  min-width: 0;
+}
+.live .list small {
+  font-size: 0.79em;
+}
+.live .list button svg {
+  flex-shrink: 0;
+}
+.live .filter {
+  flex-shrink: 0;
+}
+.live .snapshot-tree {
+  margin-bottom: 0.5em;
+  max-height: 46svh;
+  min-height: 9em;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.live .summary .reference {
+  font-size: 0.97em;
+}
+.live .canvas {
+  min-height: 300px;
+}
+.live .graph-card span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.live .graph-card {
+  font-size: 18px;
+}
+.live .selectors {
+  flex-wrap: wrap;
+}
+.live .selectors .branch-select {
+  max-width: 43%;
+  min-width: 0;
+  flex: 1;
+}
+.live .branch-select select {
+  min-width: 0;
+  max-width: 100%;
+}
+.live .branches .list button {
+  overflow-wrap: anywhere;
+}
+.commit-map {
+  overflow: auto;
+}
+.live .change summary {
+  color: var(--ink);
+  font-size: 1em;
+}
+.live .change code {
+  min-width: 0;
+}
+.live .change pre {
+  padding-bottom: 10px;
+}
+@media (max-width: 900px) {
+  .live .columns:not(.branches) {
+    grid-template-columns: 33% minmax(0, 1fr);
+  }
+  .live .sidebar,
+  .live .details,
+  .live .comparison,
+  .live .graph-panel {
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+  }
+  .live .graph-panel {
+    min-height: 570px;
+    max-height: 95svh;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 75svh;
+    background-color: var(--paper);
+  }
+  .live .sidebar .list {
+    max-height: 48svh;
+    overflow: auto;
+  }
+  .live .summary {
+    margin-top: 0;
+  }
+  .live .selectors {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6em;
+  }
+  .live .selectors .branch-select {
+    max-width: 100%;
+  }
+  .live .selectors button {
+    grid-column: 2;
+    grid-row: 1/3;
+    transform: rotate(90deg);
+  }
+}
+@media (max-width: 740px) {
+  .live header .branch-select {
+    max-width: 50%;
+  }
+  .live .revision {
+    gap: 0.25em 0.8em;
+    font-size: 14px;
+  }
+  .live .revision .push {
+    margin: 0;
+  }
+  .live .graph-panel {
+    position: relative;
+    min-height: 550px;
+    max-height: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .live .graph-title summary,
+  .live .summary summary {
+    min-height: 32px;
+  }
+  .live .sidebar .list {
+    max-height: 220px;
+  }
+  .live .summary p {
+    display: block;
+  }
+  .live .details .reference,
+  .live .details .proof {
+    min-height: 34px;
+  }
+  .live .list button {
+    font-size: 16px;
+  }
+  .live .selectors .branch-select {
+    min-width: 0;
+  }
+  .live .columns:not(.branches) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.folder-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65em;
+  margin-top: 0.7em;
+}
+.folder-actions select {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 11em;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.folder-actions button,
+.workspace .explanation summary {
+  font-weight: 600;
+  color: var(--pine);
+  cursor: pointer;
+  min-height: 32px;
+}
+.capacity {
+  background: var(--sage);
+  padding: 0.5em 0.75em;
+  border-radius: 8px;
+}
+.workspace .explanation {
+  font-size: 0.92em;
+  margin: 0.65em 0;
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+}
+.workspace .explanation p,
+.workspace .details .context {
+  font-size: 0.95em;
+  line-height: 1.5;
+  margin: 0.55em 0;
+}
+.workspace .graph-title:has(.explanation[open]) {
+  pointer-events: auto;
+  background: var(--paper);
+  max-height: 43%;
+  overflow: auto;
+}
+.workspace .details .context {
+  font-size: 0.88em;
+}

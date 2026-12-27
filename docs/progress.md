@@ -1,0 +1,121 @@
+# BranchLens progress
+
+| Goal | Status |
+| --- | --- |
+| 1. Foundation | Complete |
+| 2. Core & UI/UX | Complete with local examples |
+| 3. MVP | Complete locally, including Goal 3.1 refinement |
+| 4. Quality & safety | Pending |
+| 5. Public launch | Pending |
+| 6. Enhancements | Pending |
+
+## Goal 1 — Foundation
+
+Initialized local Git on `main`. No commits or remotes. Added the React and Spring Web starters, Vite proxy, missing wrapper launcher, project folders, ignore files and documentation. The existing engine, demo, checkout fixture and Java tests were unchanged.
+
+Verified on Apple Silicon macOS with Java 21.0.13.1, Maven 3.9.11, Node.js 22.21.0, npm 10.9.4 and Git 2.50.1. See the [README](../README.md) for terminal setup.
+
+| Where | Command or check | Result |
+| --- | --- | --- |
+| `server/` | `./mvnw test` before setup and `./mvnw clean verify` after setup | 7 tests passed in each run. No failures, errors or skips. Executable JAR built. |
+| `server/` | `./mvnw -q compile exec:java` | 3 types, 2 direct dependencies, 0 warnings. |
+| `server/` | `./mvnw spring-boot:run` and `java -jar target/branchlens-0.1.0-SNAPSHOT.jar` | Both started separately on port 8080 and answered HTTP requests. |
+| `client/` | `npm ci` and `npm run build` | Clean install, TypeScript check and Vite build passed. |
+| `client/` | `npm run dev` and `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort` | Chrome rendered the starter in development and from the built files. |
+| Local HTTP | `GET /api/goal1-check` on ports 5173 and 8080 | Both returned Spring's expected JSON 404 with the same path. |
+| Project root | `git status --short --branch` and `git check-ignore` | Local repository confirmed. Generated files, local tools and sample secret paths were ignored. |
+
+All local test servers were stopped. The Windows wrapper was restored from the matching Apache distribution but was not run on macOS. Docker packaging, live repository ingestion and public deployment were outside this check.
+
+## Goal 2 — Core development and UI/UX
+
+The first release now targets repository structure in any language. Java remains the backend. Java, JavaScript, TypeScript and Python have specialized dependency passes. [Design decisions](decisions.md) describe the evidence rules, graph model and exact coverage.
+
+### Delivered
+
+- Added a language registry, snapshot index, manifest inspection, issue and coverage reporting, and a graph with distinct structural, declared and inferred relationships. Extended the JavaParser adapter without changing the original tests or checkout fixtures.
+- Added adjacency lists, forward and reverse BFS, shortest paths, potential impact and iterative Tarjan cycle detection.
+- Built the responsive homepage, local preview, example workspace, source references, searchable tree, two React Flow graphs, three example branches and expandable line differences. Added keyboard controls, reduced motion, loading, error, empty and unsupported states.
+- Generated example results from authored text using the Java engine. The main snapshot has 14 files, 3 services, 11 dependency links and one two-module cycle. The search branch reports the external imports `react` and `dataclasses` as unresolved locally.
+
+### Verification
+
+| Check | Outcome |
+| --- | --- |
+| Original Java baseline | All 7 existing tests passed before edits and after integration. |
+| `server/ · ./mvnw clean verify` | 24 passed, 0 failures, 0 errors, 0 skipped. Includes 12 repository tests, 4 graph tests, 1 storefront consistency test and the original 7. Built the executable Spring Boot JAR. |
+| `server/ · ./mvnw -q compile exec:java` | The original checkout demo still shows 3 types, 2 dependencies and 0 warnings. |
+| Packaged JAR on a temporary loopback port | Startup and shutdown passed. An unmapped request to /api/analyze returned 404 as expected. |
+| `client/ · npm run build` | TypeScript and the Vite production build passed. A non-blocking Vite warning concerns a “use no memo” directive in React Flow’s transitive compiler runtime. |
+| `client/ · npm run test:ui` | Production preview passed in Chrome at widths of 1440, 820, 390 and 320 pixels. Verified navigation, URL handling, source lines, folder search, selection, direction, cycles, shortest paths, pointer and keyboard panning, zoom, fit, branch controls, diffs and empty states. A simulated interrupted workspace load displayed the recovery screen. |
+| Accessibility and layout | 10 axe-core scans per width, 40 total, with no violations reported by the selected WCAG A and AA rules. Checked reduced motion, keyboard operation and horizontal overflow. Reviewed rendered screens against the mockups. |
+
+Browser checks used local data. No analyzed project was built or run. No commit, push, remote, credentials, database, API endpoint or deployment was added.
+
+### Goal 2 limitations
+
+The example commit history and service layout are authored for this fixture. Deep analysis is partial and static. Unknown languages retain structural coverage. Native parser portability beyond this Mac, other browsers, physical touch devices and screen-reader behavior remain unverified. Automated checks do not establish full accessibility compliance.
+
+## Goal 3 — Local full-stack MVP
+
+### Delivered
+
+- Connected public URL preview, branch and commit resolution, editable file selection and bounded text transfer in [the browser](../client/src/api/). The approved homepage and independent example remain available.
+- Added [POST /api/analyze](decisions.md#post-apianalyze) with request models, validation, structured failures, a service adapter and deterministic summaries. The existing graph engine remains separate from Spring. Maven includes an available Vite build for a single local application.
+- Added live Overview, Dependencies and Branches views. Graphs use evidence from selected files. Source references point to the pinned commit. Branch comparisons use actual commits, counts and available patches. Added source-free JSON export and revision-only share links with confirmation.
+- Added [API tests](../server/src/test/java/com/branchlens/api/AnalysisApiTest.java), [controlled browser integration tests](../client/tests/integration.mjs) and [optional public smoke checks](../client/tests/github-live.mjs). The old placeholder URL check now uses a simulated unavailable repository. The bundled example retains its own tests and data.
+
+### Verification on macOS
+
+| Check | Outcome |
+| --- | --- |
+| Java 21 and Maven Wrapper | All 24 original tests passed before integration. Final `./mvnw clean verify` passed 29 of 29 with zero errors, failures or skips. The packaged JAR served the client and API on 127.0.0.1:8183. The checkout demo still ran. |
+| Five API tests | Verified multilingual and structural coverage, evidence and summary references, partial results, cycles, invalid requests and paths, byte/count limits, no echoed file bodies, worker admission and deadline behavior. |
+| `npm run build` | TypeScript and Vite passed. The existing React Flow compiler runtime directive warning remains non-blocking. |
+| Bundled example | The production preview passed navigation, source, graph, branch, offline and recovery checks. 40 axe scans reported no violations under the selected rules. |
+| `npm run test:integration` | A Chrome browser used controlled GitHub responses with the real packaged Spring server. Verified consent before reading files, exclusions, partial failures, repository and architecture evidence, folder counts, source lines, paths, cycles, comparison hints, export, share revalidation and changing a selection at the same SHA. Invalid input, rate limit, failed network, inaccessible repository, truncated tree, empty repository and oversize files were handled. |
+| Layout and accessibility | Preview, Overview, Dependencies and Branches added 16 clean axe scans. Both browser suites ran at widths of 1440, 820, 390 and 320 pixels. Checked overflow, keyboard operation, reduced motion and rendered views against the supplied designs. |
+
+### Actual GitHub requests
+
+The following selections passed through Chrome, GitHub REST, the local API and the workspace. Each row covers selected files only. Identifiers are abbreviated here. The app uses full commit IDs.
+
+| Public repository | Commit | Observed result |
+| --- | --- | --- |
+| octocat/Hello-World | `7fd1a60b01` | README structure and a real comparison to `b1b3f97238` with one changed file, +1 and −1. |
+| spring-guides/gs-rest-service | `331517b6d0` | Greeting and GreetingController analyzed. Two local type-reference records. |
+| fastapi/full-stack-fastapi-template | `7578e890e3` | Python and TSX analyzed, package manifest detected. No local link resolved among those three files. |
+| sindresorhus/slugify | `99b35c2b0d` | JavaScript analyzed and package manifest detected. No local link resolved in the selection. |
+| rust-lang/rustlings | `a9a8c703bf` | Cargo filename evidence and Rust structure-only coverage. |
+
+All five passed during development. In the last repeat, the first four passed and GitHub returned HTTP 403 with zero remaining requests while listing Rustlings branches. The app showed a retry time and stopped before analysis. The last live test command therefore exited unsuccessfully. The final controlled Rust structure-only regression passed. GitHub quotas are shared with other unauthenticated use from the same network.
+
+### Boundaries and next goal
+
+- Results depend on the selected files and available GitHub data. A path, import or declaration cannot establish developer intent or runtime behavior. GitHub's current language figures may differ from a pinned selection. Large trees and comparisons have documented limits.
+- Name and content exclusions are heuristic. The deadline cannot forcibly terminate a native parser. Local use only. Isolation, public-facing safeguards and deployment remain pending.
+- Automated Chrome checks do not establish full accessibility compliance. Other browsers, physical mobile hardware, screen readers and parser portability outside this Mac remain unverified.
+- No analyzed code, dependencies, builds or tests were executed. No authentication, database, push or deployment was added. Goal 4 awaits a separate request.
+
+## Goal 3.1 — MVP refinement
+
+### Changes
+
+- Upgraded the preview to select all eligible files, add or remove entire folders, and refine individual choices. The UI reports counts, progress, exclusions and over-limit selections. The limits are 128 files, 64 KiB per file, 2 MiB of text and 4 MiB encoded JSON.
+- Added bounded raw downloads for larger selections, Git blob identity checks, reuse of duplicate content and one repository-wide analysis. Archive investigation, graph limits and reproducible performance measurements are in [decisions](decisions.md#goal-31--capacity-and-explanations).
+- Expanded the deterministic Java summaries, regenerated all three storefront snapshots from the authored fixture, and shared repository and change explanations across demo and live views. The same selection reuses the current results. The graph stays ivory under a dark system preference.
+- Kept the existing POST contract and added folder and service descriptions in `summary.items`. No new endpoint, account, storage service, AI provider, API key or deployment.
+
+### Verification
+
+| Check | Outcome |
+| --- | --- |
+| Existing Java baseline | 29/29 passed before edits. The existing request-boundary test now checks the new limits. The storefront consistency test also checks generated explanations. |
+| Final `./mvnw clean verify` | 34 passed, zero failures, errors or skips. Five new tests cover the 128-file ring, unsafe paths and size limits, Java references across groups, evidence-based summaries and fallback behavior. Packaged JAR started on temporary port 8184. |
+| Request limits | Reproduced an intermittent connection reset on an oversized upload. Adjusted Tomcat's bounded discard setting. Five consecutive 4 MiB + 1 byte requests returned structured HTTP 413 errors afterward. |
+| Performance | 128 JavaScript modules, 2 MiB source and 32,512 visits completed in a median 144 ms in the documented in-process benchmark. A separate repeat measured 142 ms. No network or rendering time is included. |
+| `npm run build` and packaged browser suites | TypeScript and Vite passed with the existing directive warning. Production demo and full-stack integration checks passed at 1440, 820, 390 and 320 pixels. All 56 axe scans reported zero violations for the selected rules. Checked the new summary controls, evidence, graph navigation, comparisons, sharing, export and offline recovery. |
+| `npm run test:capacity` | A controlled GitHub tree and real API verified 128 files, a peak of four concurrent reads, one POST, a 127-step forward path, reverse traversal, a single cycle and no repeat fetch or POST for an unchanged selection. Checked selected folders, individual files, filtered Select all, excluded entries, count and byte overflow, and a light graph in dark mode. A simulated 429 stopped after the current group. Overlong and mismatched bodies were skipped. |
+| Live GitHub | Select all on spring-guides/gs-rest-service at `331517b6d0d187f470523a4386d3ad915cdd5408` submitted all 53 eligible files with five REST calls, 36 distinct raw downloads and one local POST. Six Java files received specialized analysis, 47 paths received structural coverage and two dependency evidence records were found. The final repeat had no unread files. |
+
+Explanations are static interpretations. Their specificity depends on declarations, configuration, documentation, selected neighbors and available patches. Repositories beyond the tested limits require a subset. Network quotas, native parser isolation, other browsers and physical device testing remain limitations. The existing process on port 8183 was left alone. The temporary instance was stopped. Goal 4 remains pending.
