@@ -1,3 +1,4 @@
+import { Analysis } from './Analysis'
 import { useMemo } from 'react'
 import type { Change } from '../api/github'
 import type { Example } from '../types/snapshot'
@@ -10,6 +11,9 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
   const changes = files.map((f) => f.filename)
   const total = (key: 'additions' | 'deletions') => files.reduce((sum, f) => sum + f[key], 0)
   const details: string[] = []
+  const facts = new Set(['CHANGES'])
+  const symbols: string[] = []
+  if (partial) facts.add('LIMITED')
   const imports = new Set<string>()
   let added = 0,
     removed = 0
@@ -39,6 +43,15 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
       const declaration = /^(?:export\s+)?(?:async\s+)?(?:function|class|def)\s+(\w+)/.exec(text)
       if (declaration) hints.add('the ' + declaration[1] + ' declaration')
     }
+    const hints = new Set([...plus, ...minus])
+    if (hints.has('rounding')) facts.add('ROUNDING')
+    if (hints.has('filtering')) facts.add('CHANGE_FILTER')
+    if (hints.has('sorting')) facts.add('CHANGE_SORT')
+    if (hints.has('local state')) facts.add('STATE')
+    for (const hint of hints) {
+      if (/ (table|index|view)$/.test(hint)) facts.add('CHANGE_SQL')
+      if (hint.endsWith(' declaration')) symbols.push(hint.slice(4, -12))
+    }
     const newHints = [...plus].filter((h) => !minus.has(h))
     const oldHints = [...minus].filter((h) => !plus.has(h))
     const focus = (values: string[]) => {
@@ -55,64 +68,81 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
   const impact = data.graph.nodes.filter((n) => users.has(n.id) && !paths.has(n.path))
   const statuses = ['added', 'removed', 'modified', 'renamed'].flatMap((status) => {
     const count = files.filter((f) => f.status === status).length
+    if (count && status !== 'renamed') facts.add(status.toUpperCase())
     return count ? [count + ' ' + status] : []
   })
-  return [
-    (partial ? 'Visible changes' : 'Changes') +
-      ' touch ' +
-      list(changes) +
-      (files.length > 3 ? ' and ' + (files.length - 3) + ' more' : '') +
-      ' (' +
-      (list(statuses) || 'file updates') +
-      ').',
-    'The reported files have ' +
-      total('additions') +
-      ' added and ' +
-      total('deletions') +
-      ' removed lines.',
-    details.length
-      ? 'The patches suggest that ' + list(details) + '.'
-      : 'The available lines do not establish a specific behavior change.',
-    imports.size
-      ? 'Possible dependency edits in ' +
-        list([...imports]) +
-        ' include ' +
-        added +
+  if (imports.size) facts.add('IMPORTS')
+  if (impact.length) facts.add('USERS')
+  if (symbols.length) facts.add('CHANGE_DECLARATION')
+  const slots = {
+    item: 'this comparison',
+    files: list(changes),
+    users: list(impact.map((n) => n.name)),
+    symbols: list(symbols),
+  }
+  return {
+    evidence: { kind: 'BRANCH', facts: [...facts], slots },
+    lines: [
+      (partial ? 'Visible changes' : 'Changes') +
+        ' touch ' +
+        list(changes) +
+        (files.length > 3 ? ' and ' + (files.length - 3) + ' more' : '') +
+        ' (' +
+        (list(statuses) || 'file updates') +
+        ').',
+      'The reported files have ' +
+        total('additions') +
         ' added and ' +
-        removed +
-        ' removed import or configuration lines.'
-      : 'No clear dependency edits were found in the available patches.',
-    impact.length
-      ? 'Based on references in ' +
-        revision +
-        ', review ' +
-        list(impact.map((n) => n.name)) +
-        ' for potential effects.'
-      : 'The selection gives too little evidence to identify effects outside the changed files.',
-  ]
+        total('deletions') +
+        ' removed lines.',
+      details.length
+        ? 'The patches suggest that ' + list(details) + '.'
+        : 'The available lines do not establish a specific behavior change.',
+      imports.size
+        ? 'Possible dependency edits in ' +
+          list([...imports]) +
+          ' include ' +
+          added +
+          ' added and ' +
+          removed +
+          ' removed import or configuration lines.'
+        : 'No clear dependency edits were found in the available patches.',
+      impact.length
+        ? 'Based on references in ' +
+          revision +
+          ', review ' +
+          list(impact.map((n) => n.name)) +
+          ' for potential effects.'
+        : 'The selection gives too little evidence to identify effects outside the changed files.',
+    ],
+  }
 }
 
 export function ChangeSummary({
   data,
   files,
   revision,
+  comparison,
   partial = false,
 }: {
   data: Example
   files: Change[]
   revision: string
+  comparison: string
   partial?: boolean
 }) {
-  const lines = useMemo(
+  const { lines, evidence } = useMemo(
     () => describeChanges(data, files, revision, partial),
     [data, files, revision, partial],
   )
   return (
     <details className="explanation" open>
       <summary>Change summary</summary>
-      <p>{lines.slice(0, 2).join(' ')}</p>
-      <p>{lines[2]}</p>
-      <p>{lines.slice(3).join(' ')}</p>
+      <Analysis data={data} identity={'branch:' + comparison} evidence={evidence}>
+        <p>{lines.slice(0, 2).join(' ')}</p>
+        <p>{lines[2]}</p>
+        <p>{lines.slice(3).join(' ')}</p>
+      </Analysis>
     </details>
   )
 }

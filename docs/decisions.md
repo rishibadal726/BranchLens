@@ -132,8 +132,36 @@ java -Xmx256m -cp "target/classes:target/test-classes:$(cat target/benchmark-cla
 
 [SourceNotes](../server/src/main/java/com/branchlens/analysis/SourceNotes.java) extracts bounded declaration and behavior hints, including route annotations, JSX elements, SQL objects and simple data operations. Hints never add graph edges. [Summaries](../server/src/main/java/com/branchlens/analysis/Summaries.java) combines these with configuration, direct references, dependents and folder boundaries. It distinguishes explicit declarations from possible behavior. Unsupported files can have descriptive clues such as SQL declarations while retaining structure-only dependency coverage. README and comment excerpts resolve in memory from source locations. Text patterns can miss constructs or match strings and comments. Sparse evidence gets a short limitation.
 
-The Java [SummaryProvider](../server/src/main/java/com/branchlens/analysis/SummaryProvider.java) receives an item kind and at most five distinct observations. The default is local and deterministic. An optional provider can be passed to the Java summary generator. Empty output or failure falls back to the local observations. No provider SDK, external service, token or key is configured. Any future credentials must stay server-side and outside Git. Observations include names and paths, so sending even those would require a separate decision.
+The Java [SummaryProvider](../server/src/main/java/com/branchlens/analysis/SummaryProvider.java) receives an item kind and at most five distinct observations. The default is local and deterministic. An optional provider can be passed to the Java summary generator. Empty output or failure falls back to the local observations. Goal 3.1 used only the local provider. The original observations include names and paths and remain local in Goal 3.2.
 
 The bundled example regenerates with the same Java summary writer used by live analysis. Both branch views use [ChangeSummary](../client/src/components/ChangeSummary.tsx) on available changed lines, counts and the selected dependency graph. It describes visible changes and potential effects. Missing patches cannot establish why code changed. No diff is sent to another service.
 
 The active tab reuses readable files at the same repository and commit. An unchanged successful path set reuses the whole analysis, including explanations. Changing paths regenerates the graph and summaries. One comparison is retained per active result and revision pair until replaced or refreshed. Returning home or reloading discards the live session. Shared links still require confirmation and public validation.
+
+## Goal 3.2 — Optional Gemini explanations
+
+### Evidence and consent
+
+The default analysis endpoint, parser, dependency graph and local summaries are unchanged. Both the storefront and live workspaces show the evidence-based explanation first. [Analysis](../client/src/components/Analysis.tsx) offers **Explain with Gemini** when it has observations beyond language, membership or incomplete coverage. A dialog describes Google's role and asks for confirmation per item. Nothing is sent to Google during import, navigation or export.
+
+[The browser](../client/src/api/explanations.ts) derives a small set of categories from the selected component, declarations, documentation hints, configuration, dependency direction, cycles and visible edits. It keeps names in a separate lookup table. For instance, the storefront API has a build folder, a declared dependency and a dependent. Google sees placeholders such as `[uses]` and `[users]`. The browser substitutes `db` and `web` after validation and renders the paragraph as plain text. Source, comments, diff text, repository names, paths, revisions and arbitrary user messages have no field in the model request. Repository instructions cannot become prompt text. Categories can miss behavior or misinterpret a source pattern. Readers can check the evidence and switch to the original analysis.
+
+### POST /api/explain
+
+[ExplanationController](../server/src/main/java/com/branchlens/api/ExplanationController.java) accepts up to 2,048 bytes of JSON with exactly these fields.
+
+```json
+{"consent":true,"kind":"SERVICE","facts":["BUILD","DECLARED","USERS"]}
+```
+
+The server checks affirmative consent, a known kind and 1–16 allowlisted fact codes. Malformed or unknown fields return HTTP 400 and oversized bodies return 413. [GeminiSummaryProvider](../server/src/main/java/com/branchlens/api/GeminiSummaryProvider.java) implements the existing SummaryProvider contract and builds its own sentences from validated codes. It never forwards the local generator's prose. An HTTP 200 reply contains `status` and `text`. Only `gemini` carries generated text. For `disabled`, `quota`, `timeout`, `busy` or `unavailable`, the browser retains its existing local text. Responses specify `Cache-Control: no-store`.
+
+The [Gemini Interactions API](https://aistudio.google.com/docs/text-generation) receives one stateless request with [storage disabled](https://aistudio.google.com/docs/interactions-overview#data-storage-retention), a fixed HTTPS destination, no redirects, no tools and a 640-token output budget. Only completed text is eligible. Unknown placeholders, malformed output, links and oversized paragraphs are rejected. Raw provider error bodies are discarded. A 12-second deadline, one concurrent generation and a one-minute cooldown after HTTP 429 limit repeated attempts. No automated retries or model changes occur.
+
+The server reads `GEMINI_API_KEY` only with `BRANCHLENS_GEMINI_FREE_TIER=true` and uses a request header. This second variable confirms the operator checked [project billing](https://aistudio.google.com/docs/billing). A key alone cannot establish the tier. Use only a free project without billing. [Google lists Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) with free-tier input and output and may use that data for product improvement. The server cannot prevent charges if someone misrepresents a billed project as free. See [local setup](../README.md#optional-gemini-explanations).
+
+### Reuse and layout
+
+A browser WeakMap associates up to 256 requests or results with each immutable analysis snapshot. A component ID or comparison pair identifies the selected item. A change of revision or selection produces a different analysis object. Returning to an item restores the preferred explanation. Failed requests are removed. No AI text is written to the source snapshot, share URL, JSON report or persistent storage.
+
+**Analysis** precedes the explanation. **View source code** opens the source viewer, with comments and declaration locations in **Supporting evidence**. Live links still target the exact commit and line. Height-aware sizing keeps the desktop hero, navigation and illustration together. Desktop workspaces use the available viewport height with independent scrolling for files, expanded summaries, details and comparisons. Smaller screens retain a natural reading order and page scrolling.

@@ -153,29 +153,29 @@ nav {
   justify-content: space-between;
 }
 .home .brand {
-  font-size: clamp(28px, 2.84vw, 55px);
+  font-size: clamp(27px, min(2.74vw, 5.25svh), 48px);
   gap: 0.36em;
 }
 .home nav {
   gap: 3.6vw;
-  font-size: clamp(16px, 1.55vw, 28px);
+  font-size: clamp(16px, min(1.48vw, 2.9svh), 24px);
 }
 .home nav a {
   gap: 0.08em;
 }
 .hero {
-  min-height: max(100svh, 55vw);
+  min-height: 100svh;
   display: flex;
   align-items: center;
   position: relative;
 }
 .intro {
-  width: 45.6%;
-  margin: 7vw 0 0 3.5%;
+  width: min(45.6%, 840px);
+  margin: min(5vw, 9svh) 0 0 3.5%;
   position: relative;
 }
 .intro h1 {
-  font-size: 6.65vw;
+  font-size: min(6.4vw, 12.1svh, 119px);
   letter-spacing: -0.054em;
   line-height: 0.98;
   font-weight: 810;
@@ -192,9 +192,9 @@ nav {
   transform-origin: left;
 }
 .intro > p {
-  margin: 2.18vw 0 2vw;
+  margin: min(2vw, 3.7svh) 0 min(1.9vw, 3.6svh);
   max-width: 96%;
-  font-size: 1.86vw;
+  font-size: clamp(17px, min(1.8vw, 3.3svh), 32px);
   line-height: 1.22;
   font-weight: 420;
   letter-spacing: -0.036em;
@@ -206,21 +206,21 @@ nav {
   border: 1.25px solid var(--ink);
   border-radius: 1.38vw;
   gap: 1.32vw;
-  padding: 0.72vw 0.74vw 0.72vw 1.55vw;
+  padding: min(0.72vw, 1.18svh) min(0.74vw, 1.2svh) min(0.72vw, 1.18svh) 1.5vw;
 }
 .url-box > svg {
-  width: 2.35vw;
+  width: clamp(24px, min(2.3vw, 4.2svh), 40px);
   fill: currentColor;
 }
 .url-box input {
   flex: 1;
   border-left: 1px solid #cdd5d2;
   padding: 0.12em 0 0.12em 1.25vw;
-  font-size: 1.56vw;
+  font-size: clamp(16px, min(1.53vw, 2.8svh), 26px);
 }
 .url-box .primary {
   background: #0d5137;
-  font-size: 1.67vw;
+  font-size: clamp(16px, min(1.6vw, 2.95svh), 27px);
   padding: 0.61em 1.26em;
   gap: 0.14em;
 }
@@ -233,7 +233,7 @@ nav {
   margin-top: 10px;
 }
 .example {
-  font-size: 1.7vw;
+  font-size: clamp(16px, min(1.6vw, 2.95svh), 27px);
   gap: 0.55em;
   margin: 0.9em 0 0;
   padding: 0.67em 0.1em;
@@ -249,7 +249,7 @@ nav {
 }
 .art {
   position: absolute;
-  width: 60.57%;
+  width: min(60.57%, 95svh);
   right: 0;
   bottom: 0;
   pointer-events: none;
@@ -333,15 +333,26 @@ dialog::backdrop {
   min-height: 100svh;
   color: var(--pine);
 }
-@media (min-aspect-ratio: 17/10) {
+@media (min-width: 761px) and (min-aspect-ratio: 9/10) {
+  .home {
+    overflow: visible;
+  }
+  .hero {
+    padding-top: 4rem;
+  }
+  .intro {
+    margin-top: 1svh;
+  }
   .art {
-    bottom: -4vw;
+    right: max(0px, calc(26vw - 47svh));
+    /* The stem extends eight SVG units below the viewBox. */
+    bottom: min(0.56vw, 0.93svh);
   }
 }
 @media (max-aspect-ratio: 6/5) {
   .art {
     width: 63%;
-    right: -1.5%;
+    right: 0;
     max-height: none;
   }
   .intro {

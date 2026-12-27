@@ -24,7 +24,7 @@ function Source({ live, source, close }: { live: Live; source: Location; close: 
   return (
     <Modal title={source.path} close={close}>
       <a className="reference" href={sourceUrl(preview, source)} target="_blank" rel="noreferrer">
-        GitHub · {preview.commit.sha.slice(0, 8)} {source.line > 0 && ' · L' + source.line}{' '}
+        GitHub · {preview.commit.sha.slice(0, 8)} {source.line > 0 && ' · Line ' + source.line}{' '}
         <ArrowUpRight />
       </a>
       <p>

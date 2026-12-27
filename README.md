@@ -1,6 +1,6 @@
 # BranchLens
 
-BranchLens is a local, keyless explorer for public GitHub repositories. **Goal 3.1** connects the React workspace to a Java 21 analysis server. Explore a pinned selection of files in any language, follow supported dependencies and compare branch tips. The bundled storefront still works without GitHub or the API.
+BranchLens explores public GitHub repositories locally with React and Java 21. **Goal 3.2** adds optional Gemini explanations. All analysis and navigation still work without an API key. Explore a pinned selection of files in any language, follow supported dependencies and compare branch tips. The bundled storefront still works without GitHub or the API.
 
 ## Run both apps locally
 
@@ -18,6 +18,28 @@ java -jar target/branchlens-0.1.0-SNAPSHOT.jar --server.port=8183
 Open [BranchLens on port 8183](http://127.0.0.1:8183/). Press Control+C to stop. Build the client first so Maven includes the latest `client/dist` in the JAR. The first installation needs internet for BranchLens dependencies. Only run build commands inside BranchLens. Never run an analyzed project's code, tests, installers or build scripts.
 
 For development, use `./mvnw spring-boot:run` in `server/` with Java 21 selected and `npm run dev` in `client/` in a second terminal. [Vite on port 5173](http://127.0.0.1:5173/) forwards `/api` to Spring on 127.0.0.1:8080. Restart any older BranchLens processes before using these default ports.
+
+## Optional Gemini explanations
+
+Start with **Explore example**. Select the API service and read **Analysis**. **View source code** opens its definition. Expand **Supporting evidence** where available to inspect comments and declarations by line. You can use these features without Gemini.
+
+To try Gemini, first confirm that your [Google AI Studio project](https://aistudio.google.com/apikey) is on the free tier with **no billing attached**. Google lists [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) with free-tier text input and output. [Billing depends on the project](https://aistudio.google.com/docs/billing). BranchLens cannot verify a key's billing status, so it requires a separate free-tier confirmation. Leave Gemini disabled if unsure.
+
+After building, stop the server and run the following from the project root in macOS zsh. Paste the key at the hidden prompt and press Return. The variables only apply inside this subshell. Keep keys out of Git, browser settings and Vite variables.
+
+```zsh
+(
+  read -rs "GEMINI_API_KEY?Gemini API key "
+  echo
+  export GEMINI_API_KEY
+  export BRANCHLENS_GEMINI_FREE_TIER=true
+  .tools/jdk-21/Contents/Home/bin/java -jar server/target/branchlens-0.1.0-SNAPSHOT.jar --server.port=8183
+)
+```
+
+Choose **Explain with Gemini** for an item with sufficient evidence. Review the disclosure, then choose **Generate explanation**. Google receives only predefined observations such as a declared dependency or a filtering operation. File names, source, patches and repository identifiers stay local. Google may use free-tier inputs and outputs to improve its products. Check generated statements against the source. **Show local analysis** restores the original explanation.
+
+The current workspace reuses successful answers for the same snapshot, selection and item. Quota, connection or model failures keep the local explanation visible. Gemini cannot change graph results or exports. See the [provider design and limits](docs/decisions.md#goal-32--optional-gemini-explanations).
 
 ## Explore a public repository
 
@@ -38,7 +60,7 @@ Larger selections use up to four simultaneous commit-pinned GitHub raw reads, ve
 
 Choose **Explore example** on the homepage. The local storefront uses three authored snapshots, local fonts and precomputed analysis. Its explanations use the same rules as live projects. No AI provider or key is needed. It also works with Vite alone after installation.
 
-1. In **Overview**, select `api`, open `compose.yaml:12` and follow its dependency on `db`. Search for `schema.sql` to see the structure-only state. Open **Analysis coverage** for technology evidence and reference issues.
+1. In **Overview**, select `api`, open `compose.yaml` under **View source code** and follow its dependency on `db`. Search for `schema.sql` to see the structure-only state. Open **Analysis coverage** for technology evidence and reference issues.
 2. In **Dependencies**, start at `app.py` and select `pricing.py` in the graph. Open a shortest-path step to see the import. Choose **Used by** to examine potential impact. The dashed cycle connects `pricing.py` and `discounts.py`. The file list changes the starting module. Use **Focus module** to start from a selected neighbor.
 3. In **Branches**, compare `main` with `feature/search`. Expand a file to inspect the line differences. Use the header selector to switch the snapshot for the whole workspace.
 
@@ -58,9 +80,9 @@ File structure, declared service dependencies and inferred code relationships ar
 
 ## Verification
 
-- In `server/`, `./mvnw clean verify` runs 34 tests, including the 29 from Goal 3. `./mvnw -q compile exec:java` runs the original checkout fixture demo.
+- In `server/`, `./mvnw clean verify` runs 42 tests, including all 34 from Goal 3.1. Gemini tests use a local HTTP stub. `./mvnw -q compile exec:java` runs the original checkout fixture demo.
 - In `client/`, `npm run build` checks TypeScript and builds Vite. Browser tests use Playwright Core with installed Google Chrome. `npm run test:ui` builds and checks the bundled workspace on temporary port 4178.
-- With the packaged application running on port 8183, run `npm run test:integration` in `client/` for repeatable GitHub simulations against the real backend. The demo and integration suites include axe checks. Run `npm run test:capacity` for 128-file selection, cross-batch dependencies, reuse, exclusions and quota tests. If the packaged server uses port 8184, prefix the full-stack test commands with `BRANCHLENS_PORT=8184`.
+- With the packaged application running on port 8183, run `npm run test:integration` in `client/` for repeatable GitHub simulations against the real backend. The demo and integration suites include axe checks. Run `npm run test:refinements` for desktop sizing, consent, mocked explanations, reuse and quota fallback. No Gemini key is needed. Run `npm run test:capacity` for 128-file selection, cross-batch dependencies, reuse, exclusions and quota tests. If the packaged server uses port 8184, prefix the full-stack test commands with `BRANCHLENS_PORT=8184`.
 - Optional `npm run test:github -- octocat/Hello-World` uses real public GitHub requests and sends that example's README to the local API. Omit the argument to run all five [public samples](client/tests/github-live.mjs). Their paths and branches can change.
 
 ## Project guide

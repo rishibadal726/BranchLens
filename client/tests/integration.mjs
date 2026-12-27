@@ -191,11 +191,43 @@ try {
       .getByText(/3 of 3/)
       .waitFor()
     await p.locator('.list').getByText('price.js', { exact: true }).click()
-    await p.getByText(/privateMarker/).waitFor()
-    await p.locator('.details').getByText('web/price.js:1').click()
+    const details = p.locator('.details')
+    await details.getByRole('heading', { name: 'Analysis', exact: true }).waitFor()
+    await details.getByRole('heading', { name: 'View source code' }).waitFor()
+    assert(!/Source note|privateMarker|\bL\d+\b/.test(await details.innerText()))
+    await details.getByText('Supporting evidence').click()
+    await details.getByText(/Line 1 · .*privateMarker/).click()
     const href = await p.getByRole('dialog').getByRole('link').getAttribute('href')
     assert.equal(href, 'https://github.com/' + repository + '/blob/' + sha + '/web/price.js#L1')
     await p.keyboard.press('Escape')
+    if (width === 1440) {
+      let asked = 0
+      await p.route(url + 'api/explain', (route) => {
+        const payload = route.request().postDataJSON()
+        assert.deepEqual(Object.keys(payload).sort(), ['consent', 'facts', 'kind'])
+        assert(!/privateMarker|subtotal|price\.js|web\/|\.env|src|secret/i.test(JSON.stringify(payload)))
+        assert(
+          payload.facts.includes('USERS') &&
+            payload.facts.includes('USES') &&
+            payload.facts.includes('DEFINES'),
+        )
+        asked++
+        return route.fulfill({
+          json: {
+            status: 'gemini',
+            text: '[item] appears to use [uses]. It declares [symbols]. Review the effects on [users].',
+          },
+        })
+      })
+      await details.getByText('Explain with Gemini').click()
+      await p.getByRole('button', { name: 'Generate explanation' }).click()
+      await details.getByText('Gemini-assisted', { exact: true }).waitFor()
+      assert.match(
+        await details.locator('.context').innerText(),
+        /price\.js.*tax\.js.*subtotal.*main\.ts/,
+      )
+      assert.equal(asked, 1)
+    }
     const saving = p.waitForEvent('download')
     await p.getByText('Export JSON').click()
     const download = await saving
@@ -203,7 +235,9 @@ try {
     const result = JSON.parse(serialized)
     assert.equal(result.revision, sha)
     assert(
-      !/privateMarker|export function|tiny project|\.env\.local|commit\.message|patch/.test(serialized),
+      !/Review the effects|GEMINI_API_KEY|x-goog-api-key|privateMarker|export function|tiny project|\.env\.local|commit\.message|patch/.test(
+        serialized,
+      ),
     )
     assert.equal(result.partial, true)
     await download.delete()

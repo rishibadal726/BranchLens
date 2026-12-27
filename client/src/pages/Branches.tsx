@@ -137,7 +137,12 @@ export function Branches({ examples, branch }: { examples: Record<string, Exampl
         </div>
         <History base={base} compare={compare} />
         {!!files.length && (
-          <ChangeSummary data={examples[base]} revision={'the ' + base + ' snapshot'} files={changes} />
+          <ChangeSummary
+            comparison={base + '...' + compare}
+            data={examples[base]}
+            revision={'the ' + base + ' snapshot'}
+            files={changes}
+          />
         )}
         <div className="totals" aria-live="polite">
           <h2>

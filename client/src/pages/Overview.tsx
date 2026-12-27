@@ -1,3 +1,4 @@
+import { ItemAnalysis } from '../components/Analysis'
 import { useState } from 'react'
 import { ArrowUpRight, File, Folder, FolderOpen } from 'lucide-react'
 import { Filter, Modal } from '../components/Common'
@@ -24,7 +25,6 @@ export function Overview({ data, show }: ViewProps) {
   const match = (n: Item) => n.path.toLowerCase().includes(search)
   const service = item.kind === 'SERVICE'
   const directory = item.kind === 'FOLDER'
-  const summary = data.summary.files[item.path]
   const context = (id: string) => links.find((e) => e.relation === 'build context' && e.from === id)?.to
   const folder = context(item.id)
   function serviceNote(service: Item) {
@@ -96,10 +96,10 @@ export function Overview({ data, show }: ViewProps) {
               </button>
               <button
                 className="line-number"
-                aria-label={'L' + e.line + ' · Show ' + name + ' reference'}
+                aria-label={'Line ' + e.line + ' · Show ' + name + ' reference'}
                 onClick={() => show(e)}
               >
-                L{e.line}
+                Line {e.line}
               </button>
             </div>
           )
@@ -147,16 +147,7 @@ export function Overview({ data, show }: ViewProps) {
       <aside className="details" aria-label="Selected component" aria-live="polite">
         <h2>{item.name}</h2>
         <p>{service ? 'Service' : directory ? 'Folder' : item.language + ' file'}</p>
-        <p className="context">{data.summary.items[item.id] ?? summary?.role}</p>
-        {!directory && (
-          <section>
-            <h3>{service ? 'Defined in' : 'Source'}</h3>
-            <button className="reference" onClick={() => show(item)}>
-              {item.path}
-              {service && ':' + item.line} <ArrowUpRight />
-            </button>
-          </section>
-        )}
+        <ItemAnalysis data={data} item={item} show={show} />
         {service ? (
           <>
             <div className="group">
@@ -188,32 +179,7 @@ export function Overview({ data, show }: ViewProps) {
               </button>
             ))}
           </section>
-        ) : (
-          <>
-            {summary.comment && (
-              <p className="context">
-                Source note · “{data.files[item.path].split('\n')[summary.comment.line - 1].trim()}”{' '}
-                <button className="reference" onClick={() => show(summary.comment!)}>
-                  L{summary.comment.line}
-                </button>
-              </p>
-            )}
-            {!!summary.declarations.length && (
-              <details className="explanation">
-                <summary>Declaration hints</summary>
-                {summary.declarations.map((s) => (
-                  <button
-                    className="proof"
-                    key={s.line}
-                    onClick={() => show({ path: item.path, line: s.line })}
-                  >
-                    {s.name} · L{s.line}
-                  </button>
-                ))}
-              </details>
-            )}
-          </>
-        )}
+        ) : null}
       </aside>
       {report && (
         <Modal title="Analysis coverage" close={() => setReport(false)}>

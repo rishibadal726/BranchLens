@@ -1,5 +1,6 @@
+import { ItemAnalysis } from '../components/Analysis'
 import { useState } from 'react'
-import { ArrowUpRight, FileCode, Repeat2 } from 'lucide-react'
+import { FileCode, Repeat2 } from 'lucide-react'
 import { Graph } from '../components/Graph'
 import { Filter } from '../components/Common'
 import { routeTo, type Direction } from '../types/snapshot'
@@ -140,16 +141,10 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
         <p>
           {item.language} {item.kind.toLowerCase()}
         </p>
-        <p className="context">{data.summary.items[item.id] ?? data.summary.files[item.path]?.role}</p>
+        <ItemAnalysis data={data} item={item} show={show} />
         {live && item.kind === 'FILE' && data.graph.coverage[item.path] !== 'STRUCTURE_ONLY' && (
           <p>No dependency nodes resolved for this file. See Overview for coverage.</p>
         )}
-        <section>
-          <button className="reference" onClick={() => show(item)}>
-            {item.path}
-            <ArrowUpRight />
-          </button>
-        </section>
         {selected !== root && (
           <section>
             <h3>Shortest path</h3>
@@ -162,7 +157,7 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
               const evidence = links.find((l) => l.from === from && l.to === to)!
               return (
                 <button className="proof" key={id} onClick={() => show(evidence)}>
-                  {lookup(from).name}:{evidence.line} → {lookup(to).name}
+                  {lookup(from).name} · Line {evidence.line} → {lookup(to).name}
                 </button>
               )
             })}

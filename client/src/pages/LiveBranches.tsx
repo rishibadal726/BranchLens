@@ -143,6 +143,7 @@ function Changes({
       <History repo={live.preview.repo} result={result} />
       {files.length > 0 && (
         <ChangeSummary
+          comparison={base + '...' + head}
           data={live.data}
           files={evidence}
           partial={partial}

@@ -4,7 +4,7 @@
 | --- | --- |
 | 1. Foundation | Complete |
 | 2. Core & UI/UX | Complete with local examples |
-| 3. MVP | Complete locally, including Goal 3.1 refinement |
+| 3. MVP | Complete locally through Goal 3.2, live Gemini verification pending |
 | 4. Quality & safety | Pending |
 | 5. Public launch | Pending |
 | 6. Enhancements | Pending |
@@ -119,3 +119,22 @@ All five passed during development. In the last repeat, the first four passed an
 | Live GitHub | Select all on spring-guides/gs-rest-service at `331517b6d0d187f470523a4386d3ad915cdd5408` submitted all 53 eligible files with five REST calls, 36 distinct raw downloads and one local POST. Six Java files received specialized analysis, 47 paths received structural coverage and two dependency evidence records were found. The final repeat had no unread files. |
 
 Explanations are static interpretations. Their specificity depends on declarations, configuration, documentation, selected neighbors and available patches. Repositories beyond the tested limits require a subset. Network quotas, native parser isolation, other browsers and physical device testing remain limitations. The existing process on port 8183 was left alone. The temporary instance was stopped. Goal 4 remains pending.
+
+## Goal 3.2 — Gemini and UI refinements
+
+Optional Gemini assistance now covers the repository and architecture overview, services, folders, files, dependency components and branch comparisons. Each request requires consent. Only predefined evidence categories leave the local application. Local analysis, the offline storefront and graph algorithms remain independent. [Free-tier setup](../README.md#optional-gemini-explanations) and the [API contract](decisions.md#post-apiexplain) document the two environment variables and limitations.
+
+Restored **Analysis**, added **View source code** and moved comment and declaration references into **Supporting evidence**. The homepage uses viewport height to size the existing design. Workspace panels can scroll independently on desktop.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Java 21 and Maven Wrapper | All 34 existing tests passed before changes. Final `./mvnw clean verify` passed 42 tests with zero failures, errors or skips. Eight additional tests cover request validation, consent, a local mock of the Google protocol, missing keys, malformed output, injection attempts, errors, timeouts and quota cooldown. |
+| Production build | TypeScript, Vite and the Spring Boot JAR passed. Vite retained a non-blocking dependency directive warning. Verified the packaged app on temporary port 8185. |
+| Chrome workspace and integration suites | Desktop, tablet and mobile widths of 1440, 820, 390 and 320 pixels passed. The 44 demo and 16 integration axe scans reported zero violations for the selected rules. Verified keyboard controls, consent dialog, source viewer, exact GitHub lines, dependency navigation, comparisons, export, sharing and offline recovery. |
+| `npm run test:refinements` | Homepage and all three demo tabs fit nine desktop viewports, including 1024×600, 1280×640 and 1920×910. Verified cancellation, placeholder replacement, returning to a cached explanation, local toggling, branch and project facts and quota fallback. The test waits for graph visibility before interacting. |
+| Capacity and GitHub | The 128-file, cross-batch, quota and size checks passed. A real public import of `octocat/Hello-World` at `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d` returned structure-only README coverage. The branch comparison reported one changed file, one addition and one deletion. |
+| Data handling | A synthetic environment marker with the free-tier confirmation off yielded a disabled response. No marker or matching key signatures appeared in checked source, compiled assets, build/test reports or server logs. The controlled import verified that repository text stays out of explanation requests and that the export omits generated prose, credential fields and source. |
+
+No local Gemini API key was available. Tests used loopback HTTP responses and browser mocks. Actual Google access, latency, wording and factual quality remain unverified. A bounded set of categories can omit detail, and generated text can still contain errors. Responsive tests used Chrome viewport emulation. Goal 4 remains pending.

@@ -813,3 +813,137 @@
     font-size: 13px;
   }
 }
+
+.workspace .analysis {
+  margin: 1.1em 0;
+  overflow-wrap: anywhere;
+}
+.workspace .analysis h3,
+.workspace .source-link h3 {
+  font-size: 1.08em;
+  margin: 0 0 0.38em;
+}
+.workspace .analysis .context {
+  font-size: 0.95em;
+  line-height: 1.52;
+}
+.workspace .assist {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25em 0.85em;
+  color: var(--soft);
+  font-size: max(14px, 0.83em);
+}
+.workspace .assist button {
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  font-weight: 600;
+  font-size: inherit;
+  min-height: 32px;
+}
+.workspace .source-link .reference {
+  font-size: 0.97em;
+  overflow-wrap: anywhere;
+  min-height: 28px;
+}
+.workspace .source-link .reference svg {
+  flex-shrink: 0;
+}
+.workspace .analysis dialog {
+  font-size: 16px;
+}
+.workspace .analysis dialog .primary {
+  color: white;
+}
+.workspace .analysis [role='status'] {
+  font-size: 0.88em;
+}
+.workspace .analysis dialog .dialog-options {
+  margin-top: 1em;
+}
+.workspace .analysis dialog button {
+  font-size: 1em;
+}
+.workspace .details .source-link {
+  margin-top: 1.18em;
+}
+.workspace .source-link .explanation summary {
+  font-size: 0.96em;
+}
+.workspace .comparison .analysis h3 {
+  font-size: 1em;
+}
+
+@media (min-width: 901px) and (min-height: 540px) {
+  .workspace,
+  .workspace.live {
+    --pad: clamp(15px, 1.45vw, 26px);
+    font-size: clamp(16px, min(1.3vw, 2.15svh), 19px);
+    height: 100dvh;
+    min-height: 0;
+  }
+  .workspace > :is(header, nav, .revision) {
+    flex-shrink: 0;
+  }
+  .workspace main,
+  .workspace .columns {
+    min-height: 0;
+    min-width: 0;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace .columns:not(.branches) {
+    grid-template-columns: 23% minmax(0, 1fr) 28%;
+  }
+  .workspace .columns.branches {
+    grid-template-columns: 25% minmax(0, 1fr);
+  }
+  .workspace .columns > * {
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+  }
+  .workspace .sidebar > * {
+    flex-shrink: 0;
+  }
+  .workspace .sidebar .list {
+    padding-bottom: 0.75em;
+    flex: 1 1 auto;
+    min-height: 7em;
+    max-height: none;
+    overflow: auto;
+  }
+  .workspace .columns .graph-panel {
+    overflow: visible;
+  }
+  .workspace .graph-panel .graph-title {
+    pointer-events: auto;
+    max-height: 45%;
+    overflow: auto;
+    padding: 1.15em var(--pad) 0.42em;
+  }
+  .workspace .graph-panel .canvas {
+    min-height: 0;
+  }
+  .workspace :is(.details, .sidebar, .comparison) {
+    padding-block: 1.15em;
+  }
+  .workspace .columns :is(h1, h2) {
+    font-size: 1.5em;
+  }
+  .workspace .details .group {
+    padding: 1em 0;
+    margin: 1em 0;
+  }
+  .workspace .details .group section {
+    margin: 0;
+  }
+  .workspace .details .group section + section {
+    margin-top: 1em;
+  }
+  .workspace .list button {
+    font-size: 1em;
+  }
+}

@@ -85,6 +85,22 @@ class AnalysisApiTest {
         check(" ".repeat(4 * 1024 * 1024 + 1),413);
     }
 
+    @Test void explanationRequiresConsentAndRejectsFreeText() throws Exception {
+        for (String payload : List.of(
+                "{\"kind\":\"FILE\",\"facts\":[\"USES\"],\"consent\":false}",
+                "{\"kind\":\"FILE\",\"facts\":[\"secret text\"],\"consent\":true}",
+                "{\"kind\":\"FILE\",\"facts\":[\"USES\"],\"source\":\"private\",\"consent\":true}",
+                "{\"kind\":\"FILE\",\"facts\":[],\"consent\":true}"," ".repeat(2049))) {
+            var request = HttpRequest.newBuilder(endpoint.resolve("/api/explain"))
+                    .header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
+            var result = client.send(request,HttpResponse.BodyHandlers.ofString());
+            assertEquals(payload.length()>2048 ? 413 : 400,result.statusCode());
+            assertEquals("invalid",json.readTree(result.body()).get("status").stringValue());
+            assertEquals("no-store",result.headers().firstValue("Cache-Control").orElseThrow());
+        }
+    }
+
     @Test void busyParserAndDeadline() throws Exception {
         var service=new AnalysisService();
         var release=new CountDownLatch(1);

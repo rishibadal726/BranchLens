@@ -1,3 +1,4 @@
+import { ItemAnalysis } from '../components/Analysis'
 import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import type { Live } from '../api/github'
@@ -9,13 +10,6 @@ import { ProjectSummary } from '../components/ProjectSummary'
 import { SnapshotTree } from '../components/SnapshotTree'
 
 type Props = { live: Live; show: (r: Location) => void }
-function excerpt(live: Live, ref: Location) {
-  return live.data.files[ref.path]
-    ?.split(/\r\n?|\n/)
-    [ref.line - 1]?.trim()
-    .slice(0, 200)
-}
-
 function Coverage({ live, close, show }: Props & { close: () => void }) {
   const { preview, skipped, data } = live
   const { technologies, issues, coverage } = data.graph
@@ -114,7 +108,7 @@ function Details({ live, show, item, pick }: Props & { item: Item; pick: (n: Ite
             {target.name}
           </button>
           <button className="evidence" onClick={() => show(link)}>
-            {link.basis === 'DECLARED' ? 'Declared' : 'Inferred'} · {link.path}:{link.line}
+            {link.basis === 'DECLARED' ? 'Declared' : 'Inferred'} · {link.path} · Line {link.line}
           </button>
         </div>
       )
@@ -126,17 +120,13 @@ function Details({ live, show, item, pick }: Props & { item: Item; pick: (n: Ite
       <p>
         {item.language} {item.kind.toLowerCase()}
       </p>
+      {(directory || summary) && <ItemAnalysis data={data} item={item} show={show} />}
       {directory ? (
         <section>
           <h3>Contents</h3>
           <p>
             {item.path || 'Repository root'} · {files.length} of{' '}
             {preview.eligible.filter((e) => included(e.path)).length} eligible files selected.
-          </p>
-          <p className="context">
-            {item.kind === 'REPOSITORY'
-              ? result.summary.repository
-              : (result.summary.items[item.id] ?? 'No files in this folder have been analyzed yet.')}
           </p>
           {files.map((path) => (
             <button key={path} className="proof" onClick={() => pick(byId.get('file:' + path)!)}>
@@ -148,48 +138,22 @@ function Details({ live, show, item, pick }: Props & { item: Item; pick: (n: Ite
         <>
           {!summary ? (
             <section>
+              <h3>Analysis</h3>
               <p>Not analyzed. Use Edit selection to include this file.</p>
+              <h3>View source code</h3>
               <a className="reference" href={sourceUrl(preview, item)} target="_blank" rel="noreferrer">
-                View on GitHub <ArrowUpRight />
+                {item.path} <ArrowUpRight />
               </a>
             </section>
           ) : (
-            <section>
-              <button className="reference" onClick={() => show(item)}>
-                {item.path}
-                {item.line > 0 ? ':' + item.line : ''}
-                <ArrowUpRight />
-              </button>
-              <p className="context">{result.summary.items[item.id] ?? summary.role}</p>
+            <>
               {coverage[item.path] === 'SKIPPED' && <p>File analysis is incomplete.</p>}
               {context && (
                 <button className="proof" onClick={() => pick(byId.get(context.to)!)}>
                   Build context · {context.to}
                 </button>
               )}
-              {summary.comment && (
-                <p>
-                  Source note · “{excerpt(live, summary.comment)}”{' '}
-                  <button className="reference" onClick={() => show(summary.comment!)}>
-                    L{summary.comment.line}
-                  </button>
-                </p>
-              )}
-              {summary.declarations.length > 0 && (
-                <details>
-                  <summary>Declaration hints</summary>
-                  {summary.declarations.map((s) => (
-                    <button
-                      key={s.line}
-                      className="proof"
-                      onClick={() => show({ path: item.path, line: s.line })}
-                    >
-                      {s.name} · L{s.line}
-                    </button>
-                  ))}
-                </details>
-              )}
-            </section>
+            </>
           )}
         </>
       )}
