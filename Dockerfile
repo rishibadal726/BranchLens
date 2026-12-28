@@ -6,7 +6,7 @@ COPY client/ ./
 RUN VITE_HOSTED=true npm run build
 
 FROM ubuntu:24.04 AS guard
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libseccomp-dev linux-libc-dev libcap2-bin
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libseccomp-dev linux-libc-dev
 COPY deploy/worker.c /worker.c
 RUN gcc -O2 -Wall -Wextra -Werror -static -o /worker /worker.c -lseccomp
 
@@ -25,12 +25,13 @@ RUN mkdir /grammars && cd /grammars && for lib in /root/.m2/repository/io/github
 
 FROM eclipse-temurin:21-jre-noble
 WORKDIR /opt/branchlens
-# The fixed guard can drop inherited group memberships before applying no_new_privs.
+# Resolve a primary non-root group even on runtimes that pass only a numeric UID.
+RUN groupadd --gid 10001 branchlens && \
+    useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin branchlens
 COPY --from=guard --chmod=0555 /worker ./worker
-RUN --mount=type=bind,from=guard,source=/usr/sbin/setcap,target=/tmp/setcap /tmp/setcap cap_setgid=p ./worker
 COPY --from=backend /grammars/ ./grammars/
 COPY --from=backend /runtime/BOOT-INF/ ./
 ENV BRANCHLENS_HOSTED=true MALLOC_ARENA_MAX=2
-USER 10001:10001
+USER 10001
 EXPOSE 10000
 ENTRYPOINT ["java","-Xms24m","-Xmx144m","-Xss512k","-XX:+UseSerialGC","-XX:ActiveProcessorCount=1","-XX:TieredStopAtLevel=1","-XX:MaxMetaspaceSize=96m","-XX:MaxDirectMemorySize=16m","-XX:ReservedCodeCacheSize=32m","-XX:+ExitOnOutOfMemoryError","-XX:-UsePerfData","-XX:+DisableAttachMechanism","-XX:-CreateCoredumpOnCrash","-XX:ErrorFile=/dev/null","-cp","classes:lib/*","com.branchlens.BranchLensApplication"]
