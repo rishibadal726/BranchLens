@@ -194,7 +194,7 @@ This is a local macOS implementation. The sandbox runs under the user's identity
 
 ## Goal 5 — Render hosting
 
-Use **one Free Docker web service** from GitHub `main`. No second worker service, persistent storage or paid add-ons. The parser is a child process in the same container. The multi-stage image builds React once with Node 22 and compiles Java 21 with the checksum-pinned Maven Wrapper. Spring Boot serves the built UI and API together. The final image includes the expanded application classes, runtime jars, native grammars and Linux guard. The build context uses a file allowlist. No Git history, local installation or environment file is needed.
+[BranchLens](https://branchlens-9r3c.onrender.com/) runs in Oregon. Use **one Free Docker web service** from GitHub `main`. No second worker service, persistent storage or paid add-ons. The parser is a child process in the same container. The multi-stage image builds React once with Node 22 and compiles Java 21 with the checksum-pinned Maven Wrapper. Spring Boot serves the built UI and API together. The final image includes the expanded application classes, runtime jars, native grammars and Linux guard. The build context uses a file allowlist. No Git history, local installation or environment file is needed.
 
 ### Release controls
 

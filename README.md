@@ -2,7 +2,9 @@
 
 Explore a public GitHub project visually, trace dependencies and compare branches. BranchLens pairs a React and TypeScript workspace with a Java 21 analysis engine. Start with the offline storefront or choose public files at an exact commit. The engine maps structure in any language and resolves selected relationships in Java, JavaScript, TypeScript and Python.
 
-**Launch status** · Public access is locked pending Linux hosting checks. The local version works without an API key.
+**[Open BranchLens](https://branchlens-9r3c.onrender.com/)** · Try **Explore example** or paste a public GitHub URL. The free server can take about a minute to wake up. No sign-in or API key is required.
+
+After you confirm, the browser sends the repository name, pinned revision and selected eligible files to the analysis service on Render. Use public files you are comfortable sharing. For analysis on your own machine, follow the macOS instructions below.
 
 ## Start on macOS
 
@@ -58,7 +60,7 @@ The current workspace reuses successful answers for the same snapshot, selection
 
 Select **1–128 eligible files**, each up to **64 KiB** of UTF-8 text, with **2 MiB total** and **4 MiB encoded JSON**. An over-limit selection disables analysis until you narrow it. Generated output, dependencies, common credential files, binaries, symbolic links and submodules are screened out. Filtering is heuristic. The backend accepts one analysis at a time with a 10-second local deadline. GitHub can limit requests, omit patches or truncate large trees. Wait for the indicated reset, retry with fewer files or use the example. A truncated tree requires a smaller repository.
 
-Larger selections use up to four simultaneous commit-pinned GitHub raw reads, verified against the tree. Small selections use GitHub REST blobs. All readable files are indexed together so dependencies can cross download groups. Reconfirming the same selection at the same commit reuses the active result. Nothing is saved between sessions. Check [limits and measurements](docs/decisions.md#goal-31--capacity-and-explanations) for graph budgets and performance. The local API admits one analysis at a time and up to 30 analysis requests per minute. The explanation endpoint accepts 20 requests per minute and limits generation to six per minute with one generation at a time. If a limit is reached, wait for the indicated retry interval.
+Larger selections use up to four simultaneous commit-pinned GitHub raw reads, verified against the tree. Small selections use GitHub REST blobs. All readable files are indexed together so dependencies can cross download groups. Reconfirming the same selection at the same commit reuses the active result. Nothing is saved between sessions. Check [limits and measurements](docs/decisions.md#goal-31--capacity-and-explanations) for graph budgets and performance. The hosted service accepts one upload at a time and eight attempts per minute across all users. Hosted parsing has a 40-second wall-clock deadline. Validation and transfer can take additional time. The local API admits one analysis at a time and up to 30 analysis requests per minute. The explanation endpoint accepts 20 requests per minute and limits generation to six per minute with one generation at a time. If a limit is reached, wait for the indicated retry interval.
 
 ### Safety and public launch
 
@@ -66,9 +68,11 @@ The browser verifies each file against the selected Git commit. Spring checks th
 
 ## Hosting on Render
 
+The [live website](https://branchlens-9r3c.onrender.com/) uses the verified release of this project. [Service health](https://branchlens-9r3c.onrender.com/api/health) returns `ok` when the service is ready.
+
 The [Dockerfile](Dockerfile) builds the UI with Node 22 and packages it with Spring Boot in one Java 21 runtime. The [Render configuration](render.yaml) targets one Free web service on `main` with manual deploys and `GET /api/health`. The service listens on Render’s assigned port. There is no database, persistent disk or external parser service.
 
-The image starts locked. Only health checks are available while verifying the host. The public website and uploads require both an explicit release setting and a successful sandbox check. Hosted explanations use the local evidence engine. Never add a Gemini key to Render. The local launcher and optional Gemini settings stay separate.
+New deployments from the blueprint start locked. Only health checks are available while verifying the host. The public website and uploads require both an explicit release setting and a successful sandbox check. Hosted explanations use the local evidence engine. Never add a Gemini key to Render. The local launcher and optional Gemini settings stay separate.
 
 [Render Free](https://render.com/docs/free) can sleep after 15 minutes without requests. Allow about a minute for a cold start. The [free compute plan](https://render.com/docs/compute-plans) supplies 0.1 CPU and 512 MB RAM. Expected cost is **$0 per month** within the free allowances. Shared quotas and cold starts make this a portfolio configuration with no uptime guarantee. See the [hosting decisions](docs/decisions.md#goal-5--render-hosting) and [verification log](docs/progress.md#goal-5--launch-verification).
 
@@ -96,7 +100,7 @@ File structure, declared service dependencies and inferred code relationships ar
 
 ## Verification
 
-- In `server/`, `./mvnw clean verify` runs 49 tests, including all 42 from Goal 3.2. Gemini tests use a local HTTP stub. `./mvnw -q compile exec:java` runs the original checkout fixture demo.
+- In `server/`, `./mvnw clean verify` runs 51 tests, including all 49 from Goal 4. Gemini tests use a local HTTP stub. `./mvnw -q compile exec:java` runs the original checkout fixture demo.
 - In `client/`, `npm run build` checks TypeScript and builds Vite. Browser tests use Playwright Core with installed Google Chrome. `npm run test:ui` builds and checks the bundled workspace on temporary port 4178.
 - With the packaged application running on port 8183, run `npm run test:integration` in `client/` for repeatable GitHub simulations against the real backend. The demo and integration suites include axe checks. Run `npm run test:refinements` for desktop sizing, consent, mocked explanations, reuse and quota fallback. No Gemini key is needed. Run `npm run test:capacity` for 128-file selection, cross-batch dependencies, reuse, exclusions and quota tests. If the packaged server uses port 8184, prefix the full-stack test commands with `BRANCHLENS_PORT=8184`.
 - Optional `npm run test:github -- octocat/Hello-World` uses real public GitHub requests and sends that example's README to the local API. Omit the argument to run all five [public samples](client/tests/github-live.mjs). Their paths and branches can change.

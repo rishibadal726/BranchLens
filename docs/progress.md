@@ -195,6 +195,22 @@ docker run --rm -d --name branchlens-check --cpus=0.1 --memory=488m --memory-swa
 python3 deploy/smoke.py
 ```
 
-Actual Render verification is required before release. The local tests cannot establish the host kernel policy, proxy behavior or public performance.
+The local tests cannot establish the host kernel policy, proxy behavior or public performance. The hosting checks below were run separately.
 
 The loopback release simulation passed again after a container restart. Two simultaneous maximum-size submissions returned 200 and 429 in 43.39 seconds. Oversized bodies, invalid requests, shared quota limits with varying forwarded headers, Gemini denial, wrong origins and post-load health passed. Chrome loaded the Docker UI through simulated HTTPS headers and verified the example, source heading, dependencies and branches with Gemini hidden.
+
+### Render verification
+
+Render created a single Free Docker web service named BranchLens in Oregon. Automatic deploys are off. The locked deployment initially refused to run because the runtime assigned group 0. An attempted group switch did not work on the host. The released image instead defines a non-login user and group in the image and requests no capabilities. A separate native allocation failure at maximum size was resolved by reserving more space for native memory within the existing limit, reducing the worker heap from 96 MiB to 64 MiB. File and graph limits stayed unchanged.
+
+- The final image passed the Docker startup checks with all capabilities dropped. Simulated group 0 still failed closed. Under the capped Docker release simulation a concurrent pair returned 200 and 429 in 44.89 seconds. Quota and input checks passed again.
+- With public access **disabled**, Render built and ran revision `ea6159e`. The production guard tested file and socket denials, then the parent verified forced termination. The mixed-language fixture passed in 8.2 seconds and the 128-file cycle passed in 21.3 seconds. Sampled combined RSS reached 206,376 KiB (about 202 MiB). These samples describe this launch check only.
+- The HTTPS health endpoint returned `locked`. The homepage and same-origin analysis returned 503, a cross-origin request returned 403 and the Gemini endpoint returned 403. No Gemini key was configured. Release uses the same commit with a separate Render environment setting. The checked-in blueprint always defaults to a locked deployment.
+
+### Goal 5 result
+
+**Launched** at [BranchLens](https://branchlens-9r3c.onrender.com/) on the verified `ea6159e` application revision. The only release setting changed was `BRANCHLENS_PUBLIC_ANALYSIS=true`. The new instance repeated its worker safety checks before becoming ready. [Health](https://branchlens-9r3c.onrender.com/api/health) returned HTTP 200 and status `ok`. Invalid JSON snapshots returned 400, cross-origin uploads returned 403 and public Gemini calls returned 403.
+
+Chrome checked the HTTPS homepage, demo, source heading, dependency view and branch view at 1280×720 and 390×844. Live imports of [Hello-World](https://github.com/octocat/Hello-World) and [gs-rest-service](https://github.com/spring-guides/gs-rest-service) passed. The latter resolved two connections between selected Java files. Exported revisions and share links matched both commits. The README source reference matched the pinned GitHub revision. Hello-World comparison returned one changed file, +1 and −1. No imported project code was run.
+
+Expected hosting cost is $0 per month within the [free allowances](https://render.com/docs/free). No paid service or public Gemini credential was added. Cold starts, shared upload quotas, GitHub throttling, heuristic screening and incomplete static analysis still apply. Production traffic at scale, long-running reliability, physical devices and other browsers remain unverified. No public load test was run. Repeat the locked verification on future runtime, image or hosting changes.
