@@ -14,7 +14,9 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
-#define REQUIRE(ok) do { if (!(ok)) _exit(125); } while (0)
+// Only the trusted startup probe reports the failing guard line. No paths or inputs.
+static int probe;
+#define REQUIRE(ok) do { if (!(ok)) _exit(probe ? __LINE__ : 125); } while (0)
 #define MIB (1024UL * 1024)
 #define JAVA "/opt/java/openjdk/bin/java"
 
@@ -89,7 +91,10 @@ static void syscalls(void) {
 }
 
 int main(int argc, char **argv) {
-    REQUIRE(argc >= 2 && geteuid() != 0 && getegid() != 0);
+    probe = argc == 2 && strcmp(argv[1], "--wait-test") == 0;
+    REQUIRE(argc >= 2);
+    REQUIRE(geteuid() != 0);
+    REQUIRE(getegid() != 0);
     REQUIRE(prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0);
     REQUIRE(prctl(PR_SET_PDEATHSIG, SIGKILL) == 0);
     cap(RLIMIT_CORE, 0);
@@ -105,7 +110,7 @@ int main(int argc, char **argv) {
     REQUIRE(open("/tmp", O_RDONLY | O_DIRECTORY) == -1 && errno == EACCES);
     REQUIRE(socket(AF_INET, SOCK_STREAM, 0) == -1 && errno == EPERM);
     REQUIRE(socket(AF_UNIX, SOCK_STREAM, 0) == -1 && errno == EPERM);
-    if (strcmp(argv[1], "--wait-test") == 0) {
+    if (probe) {
         REQUIRE(write(1, "1", 1) == 1);
         sleep(60);
         return 126;
