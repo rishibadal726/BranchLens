@@ -54,7 +54,8 @@ function Share({ live, close }: { live: Live; close: () => void }) {
     <Modal title="Share this revision" close={close}>
       <p>
         Only the public repository and commit are included. Recipients confirm before fetching and choose
-        their own files. A local link needs BranchLens running at the same address.
+        their own files.
+        {import.meta.env.VITE_HOSTED !== 'true' && ' A local link needs BranchLens running at the same address.'}
       </p>
       <input
         className="share-url"

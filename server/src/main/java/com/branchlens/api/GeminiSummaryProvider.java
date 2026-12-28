@@ -89,7 +89,7 @@ final class GeminiSummaryProvider implements SummaryProvider {
     private final LocalRequestFilter.Window generations = new LocalRequestFilter.Window(6);
 
     GeminiSummaryProvider() {
-        this("true".equalsIgnoreCase(System.getenv("BRANCHLENS_GEMINI_FREE_TIER"))
+        this(!Hosting.ENABLED && "true".equalsIgnoreCase(System.getenv("BRANCHLENS_GEMINI_FREE_TIER"))
                 ? System.getenv("GEMINI_API_KEY") : null, ENDPOINT, Duration.ofSeconds(12));
     }
 

@@ -172,3 +172,29 @@ The selection limits remain 128 files, 64 KiB each, 2 MiB total and 4 MiB encode
 ### Remaining launch requirements
 
 The macOS sandbox is host-specific and uses the current account. Whole-process native memory, CPU and disk quotas still need host enforcement. Public proxy policy, per-user quotas, production load, additional browsers and physical devices remain unverified. Keep the app local and keep the shared Gemini key out of public instances. Goal 5 can begin with host evaluation when authorized. Public deployment requires the [launch checks](decisions.md#public-launch-gate).
+
+## Goal 5 — Launch verification
+
+The release candidate packages React with Java 21 and starts with public access locked. Local startup is still `./start`. The hosted build explains where selected text goes, checks readiness before upload, links to this project and hides Gemini. The layout, illustration and file limits are unchanged.
+
+### Local verification
+
+- Production Vite and Maven builds succeeded. All 49 original JUnit tests and two hosted-policy and fixture tests passed. Mocked Gemini responses, quotas, timeouts, missing credentials and local fallback were included.
+- Chrome passed nine desktop fit checks, 44 demo and 16 integrated axe checks, the 128-file selection suite and error-state fixtures. Browser checks included mobile and tablet viewport emulation, keyboard controls, graph traversal, source references, sharing and source-free exports. Physical devices and other browsers were not tested.
+- All five live GitHub samples passed locally, including Java, Python, TypeScript, JavaScript and Rust structure. Comparing two pinned octocat/Hello-World commits returned one changed file, one addition and one deletion.
+- Linux ARM64 Docker ran with 0.1 CPU, 488 MiB RAM and no extra swap. The original ten-second deadline expired on the mixed-language fixture. With the hosted budget the restricted worker passed the termination and language checks. The 128-file, 2 MiB JavaScript cycle took 46.6 seconds including validation and serialization. The result was 3,225,715 bytes. The highest combined server and worker RSS sampled at 100 ms intervals was 211,860 KiB (about 207 MiB). RSS can double-count shared mappings and miss brief peaks. This is a fixture measurement, not a guarantee for every selection.
+- Locked health returned HTTP 200 and uploads returned 503. The staged files, production client, packaged application, image settings and test logs were checked for credentials. No local key was included. No live Gemini requests were needed.
+
+To repeat the capped release-mode simulation, use Docker Desktop on a machine with Landlock ABI 3+ and seccomp support. This example exposes only a loopback port with simulated proxy headers. Run the smoke test against a fresh container. Stop it with `docker stop branchlens-check`.
+
+```sh
+docker build -t branchlens-check .
+docker run --rm -d --name branchlens-check --cpus=0.1 --memory=488m --memory-swap=488m \
+  -p 127.0.0.1:8196:10000 -e RENDER_EXTERNAL_HOSTNAME=branchlens-test.onrender.com \
+  -e BRANCHLENS_PUBLIC_ANALYSIS=true branchlens-check
+python3 deploy/smoke.py
+```
+
+Actual Render verification is required before release. The local tests cannot establish the host kernel policy, proxy behavior or public performance.
+
+The loopback release simulation passed again after a container restart. Two simultaneous maximum-size submissions returned 200 and 429 in 43.39 seconds. Oversized bodies, invalid requests, shared quota limits with varying forwarded headers, Gemini denial, wrong origins and post-load health passed. Chrome loaded the Docker UI through simulated HTTPS headers and verified the example, source heading, dependencies and branches with Gemini hidden.

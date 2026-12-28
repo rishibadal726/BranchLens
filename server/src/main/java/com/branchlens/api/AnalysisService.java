@@ -7,10 +7,12 @@ import java.util.concurrent.*;
 
 @Service
 public class AnalysisService {
+    // Render Free shares 0.1 CPU. Linux also enforces a separate 5 CPU-second hard limit.
+    private static final int SECONDS = Hosting.ENABLED ? 40 : 10;
     private final Semaphore slot = new Semaphore(1);
 
     public AnalysisResult analyze(Snapshot request) {
-        return withinBudget(() -> ParserProcess.analyze(request), 10_000);
+        return withinBudget(() -> ParserProcess.analyze(request), SECONDS * 1000L);
     }
 
     // Keep the permit until the child has been reaped, even if the caller times out.
@@ -25,7 +27,7 @@ public class AnalysisService {
             return task.get(milliseconds, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             task.cancel(true);
-            throw new AnalysisException(504,"TIMEOUT","Analysis exceeded 10 seconds. Select fewer files.");
+            throw new AnalysisException(504,"TIMEOUT","Analysis exceeded " + SECONDS + " seconds. Select fewer files.");
         } catch (InterruptedException e) {
             task.cancel(true);
             Thread.currentThread().interrupt();

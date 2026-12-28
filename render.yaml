@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: branchlens
+    runtime: docker
+    plan: free
+    repo: https://github.com/rishibadal726/BranchLens
+    branch: main
+    autoDeployTrigger: "off"
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: BRANCHLENS_PUBLIC_ANALYSIS
+        value: "false"

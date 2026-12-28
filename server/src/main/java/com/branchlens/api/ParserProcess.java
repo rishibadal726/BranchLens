@@ -22,7 +22,7 @@ final class ParserProcess {
                 throw new IOException();
             return result;
         } catch (IOException failure) {
-            throw new AnalysisException(503, "WORKER", "The restricted parser could not start or finish. Check local setup.");
+            throw new AnalysisException(503, "WORKER", "The restricted parser could not start or finish. Try a smaller selection or retry later.");
         }
     }
 
@@ -32,6 +32,7 @@ final class ParserProcess {
             ProcessBuilder builder = command(scratch, entry);
             builder.environment().clear();
             builder.environment().put("LANG", "en_US.UTF-8");
+            builder.environment().put("MALLOC_ARENA_MAX", "2");
             builder.directory(scratch.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD);
             Process child = builder.start();
             Thread shutdown = new Thread(child::destroyForcibly, "stop-parser");
@@ -69,6 +70,17 @@ final class ParserProcess {
     }
 
     private static ProcessBuilder command(Path scratch, Class<?> entry) throws IOException {
+        if ("Linux".equals(System.getProperty("os.name"))) {
+            return new ProcessBuilder("/opt/branchlens/worker", "java",
+                    "-Xms12m", "-Xmx96m", "-Xss512k",
+                    "-XX:CompressedClassSpaceSize=32m", "-XX:MaxMetaspaceSize=64m", "-XX:MaxDirectMemorySize=8m",
+                    "-XX:ReservedCodeCacheSize=24m", "-XX:ActiveProcessorCount=1", "-XX:+UseSerialGC",
+                    "-XX:TieredStopAtLevel=1", "-XX:+DisableAttachMechanism", "-XX:-UsePerfData",
+                    "-XX:-CreateCoredumpOnCrash", "-XX:+ExitOnOutOfMemoryError", "-XX:ErrorFile=/dev/null",
+                    "-Dtree-sitter-lib=/opt/branchlens/grammars",
+                    "-Djava.io.tmpdir=" + scratch, "-Duser.home=" + scratch,
+                    "-cp", "/opt/branchlens/classes:/opt/branchlens/lib/*", ParserWorker.class.getName());
+        }
         var jdk = Path.of(System.getProperty("java.home")).toRealPath();
         var java = jdk.resolve("bin/java");
         var args = new ArrayList<>(List.of(java.toString(), "-Xmx192m", "-Xss512k",

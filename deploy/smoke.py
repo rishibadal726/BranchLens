@@ -1,0 +1,60 @@
+"""Exercise a fresh release-mode container on loopback only. No external requests."""
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
+import json
+import time
+
+host = 'branchlens-test.onrender.com'
+headers = {'Host': host, 'Origin': 'https://' + host, 'X-Forwarded-Proto': 'https',
+           'Content-Type': 'application/json'}
+
+
+def request(path='/api/analyze', data=b'{}', extra=None):
+    connection = HTTPConnection('127.0.0.1', 8196, timeout=65)
+    try:
+        connection.request('GET' if data is None else 'POST', path, data, {**headers, **(extra or {})})
+        response = connection.getresponse()
+        return response.status, response.read()
+    finally:
+        connection.close()
+
+
+def run():
+    for _ in range(150):
+        try:
+            status, body = request('/api/health', None)
+            if status == 200 and json.loads(body)['status'] == 'ok':
+                break
+        except OSError:
+            pass
+        time.sleep(1)
+    else:
+        raise RuntimeError('Service still locked. Check Docker logs.')
+    assert request('/', None)[0] == 200
+    assert request('/api/explain')[0] == 403
+    for header in ['Host', 'Origin', 'X-Forwarded-Proto']:
+        assert request(extra={header: 'untrusted.invalid'})[0] == 403
+    print('Health, homepage, Gemini lock and origin checks passed', flush=True)
+
+    files = []
+    for i in range(128):
+        code = f"import './f{(i+1)%128}.js'\nexport function run{i}() {{}}\n//"
+        files.append(dict(path=f'src/f{i}.js', text=code.ljust(16384, 'a'), mode='100644'))
+    body = json.dumps(dict(repository='test/sample', revision='b'*40, files=files)).encode()
+    start = time.monotonic()
+    with ThreadPoolExecutor(2) as pool:
+        replies = sorted(pool.map(lambda _: request(data=body), range(2)))
+    print('Concurrent response codes', [s for s, _ in replies], 'seconds', round(time.monotonic()-start, 2))
+    assert [s for s, _ in replies] == [200, 429]
+    result = json.loads(replies[0][1])
+    assert len(result['cycles'][0]) == 128 and not result['partial']
+    assert request(data=b' ' * (4194304 + 1))[0] == 413
+    # The large request can span a minute boundary. Test a fresh burst independently.
+    codes = [request(extra={'X-Forwarded-For': '192.0.2.' + str(i)})[0] for i in range(1, 18)]
+    assert set(codes) == {400, 429}, codes
+    assert request('/api/health', None)[0] == 200
+    print('Capacity, cycle, body size, invalid input, shared quota and recovery checks passed')
+
+
+if __name__ == '__main__':
+    run()

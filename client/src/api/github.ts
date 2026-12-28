@@ -591,24 +591,35 @@ export async function analyze(
     )
   const body = JSON.stringify({ repository: preview.repo, revision: preview.commit.sha, files })
   if (new Blob([body]).size > 4194304) throw new Error('Encoded JSON exceeds 4 MiB. Select fewer files.')
+  if (import.meta.env.VITE_HOSTED === 'true') {
+    progress('Checking the analysis server… Waking it up can take about a minute.')
+    const health = await fetch('/api/health', {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(90000)]),
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+    }).then((response) => response.ok && response.json()).catch(() => null)
+    if (health?.status !== 'ok')
+      throw new Error('The server is still starting or unavailable. Wait a moment and try again.')
+  }
   progress('Analyzing ' + files.length + ' files together · ' + skipped.length + ' skipped…')
   const response = await fetch('/api/analyze', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body,
-    signal: AbortSignal.any([signal, AbortSignal.timeout(16000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(import.meta.env.VITE_HOSTED === 'true' ? 60000 : 16000)]),
     credentials: 'omit',
     cache: 'no-store',
     redirect: 'error',
   }).catch(() => {
-    throw new Error('Local analysis failed. Check that Spring Boot is running, then try again.')
+    throw new Error('The analysis server did not respond. Please try again in a moment.')
   })
   if (!response.headers.get('content-type')?.includes('application/json'))
-    throw new Error('The local API is unavailable. Start the Goal 3 backend.')
+    throw new Error('Analysis is temporarily unavailable. Please try again later.')
   const result = await response.json()
   if (!response.ok)
-    throw new Error(result.message ?? 'Local analysis failed. Check the backend version.')
-  if (!result.summary?.items) throw new Error('Restart BranchLens with the updated Goal 3.1 backend.')
+    throw new Error(result.message ?? 'Analysis could not finish. Try a smaller selection.')
+  if (!result.summary?.items) throw new Error('The analysis was incomplete. Refresh BranchLens and try again.')
   if (result.revision !== preview.commit.sha || result.repository !== preview.repo)
     throw new Error('Analysis snapshot mismatch.')
   const data: Example = {

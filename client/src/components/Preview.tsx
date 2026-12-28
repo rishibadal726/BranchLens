@@ -224,7 +224,7 @@ export function PreviewDialog({
           </p>
           {over ? (
             <p role="alert">
-              Selection exceeds the local limit of {fileLimit} files or 2 MiB. Clear files or select top
+              Selection exceeds the limit of {fileLimit} files or 2 MiB. Clear files or select top
               matches to fit.
             </p>
           ) : (
@@ -236,8 +236,9 @@ export function PreviewDialog({
             )
           )}
           <p>
-            Analyze downloads the selected files from GitHub in this browser and sends eligible text to
-            your local BranchLens server. No project code runs. Files over 64 KiB are excluded.
+            Analyze downloads the selected files from GitHub in this browser and sends eligible text to{' '}
+            {import.meta.env.VITE_HOSTED === 'true' ? 'BranchLens on Render' : 'your local BranchLens server'}.
+            No project code runs. Files over 64 KiB are excluded.
           </p>
           <button className="primary" disabled={!selected.size || over} onClick={submit}>
             Analyze selection

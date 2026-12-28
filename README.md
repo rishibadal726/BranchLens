@@ -1,6 +1,8 @@
 # BranchLens
 
-BranchLens explores public GitHub repositories locally with React and Java 21. **Goal 4** adds a restricted parser process, request limits and a one-command macOS launcher. All analysis and navigation still work without an API key. Explore a pinned selection of files in any language, follow supported dependencies and compare branch tips. The bundled storefront still works without GitHub or the API.
+Explore a public GitHub project visually, trace dependencies and compare branches. BranchLens pairs a React and TypeScript workspace with a Java 21 analysis engine. Start with the offline storefront or choose public files at an exact commit. The engine maps structure in any language and resolves selected relationships in Java, JavaScript, TypeScript and Python.
+
+**Launch status** · Public access is locked pending Linux hosting checks. The local version works without an API key.
 
 ## Start on macOS
 
@@ -50,19 +52,25 @@ The current workspace reuses successful answers for the same snapshot, selection
 3. In **Overview**, expand the summary, select a folder or component and follow its evidence to the pinned source. The explanations use documentation, declarations, configuration and dependency evidence. Check **Analysis coverage** for exclusions, failed files and unresolved references. **Edit selection** lets you revisit the same commit.
 4. In **Dependencies**, choose a file or type. **Uses** follows outgoing dependencies. **Used by** finds potential impact. Select another node to inspect the shortest path. Cycles are marked.
 5. In **Branches**, choose the base and comparison branches, then **Compare revisions**. Expand changed files for available patches. Switching the header snapshot opens a fresh preview.
-6. **Export JSON** downloads graph metadata, coverage and references without file bodies. **Share** creates a link with only the public name and commit. Recipients need BranchLens at the same local address and must confirm the preview and select their own files. Reloading a workspace clears its in-memory source.
+6. **Export JSON** downloads graph metadata, coverage and references without file bodies. **Share** creates a link with only the public name and commit. Recipients need access to the same BranchLens address and must confirm the preview and select their own files. Reloading a workspace clears its in-memory source.
 
 ### Local limits
 
-Select **1–128 eligible files**, each up to **64 KiB** of UTF-8 text, with **2 MiB total** and **4 MiB encoded JSON**. An over-limit selection disables analysis until you narrow it. Generated output, dependencies, common credential files, binaries, symbolic links and submodules are screened out. Filtering is heuristic. The backend accepts one analysis at a time with a 10-second deadline. GitHub can limit requests, omit patches or truncate large trees. Wait for the indicated reset, retry with fewer files or use the example. A truncated tree requires a smaller repository.
+Select **1–128 eligible files**, each up to **64 KiB** of UTF-8 text, with **2 MiB total** and **4 MiB encoded JSON**. An over-limit selection disables analysis until you narrow it. Generated output, dependencies, common credential files, binaries, symbolic links and submodules are screened out. Filtering is heuristic. The backend accepts one analysis at a time with a 10-second local deadline. GitHub can limit requests, omit patches or truncate large trees. Wait for the indicated reset, retry with fewer files or use the example. A truncated tree requires a smaller repository.
 
 Larger selections use up to four simultaneous commit-pinned GitHub raw reads, verified against the tree. Small selections use GitHub REST blobs. All readable files are indexed together so dependencies can cross download groups. Reconfirming the same selection at the same commit reuses the active result. Nothing is saved between sessions. Check [limits and measurements](docs/decisions.md#goal-31--capacity-and-explanations) for graph budgets and performance. The local API admits one analysis at a time and up to 30 analysis requests per minute. The explanation endpoint accepts 20 requests per minute and limits generation to six per minute with one generation at a time. If a limit is reached, wait for the indicated retry interval.
 
 ### Safety and public launch
 
-The browser verifies each file against the selected Git commit. Spring checks the snapshot again and sends text through a pipe to a disposable, sandboxed JVM. The worker has a 192 MiB heap, a 10-second deadline, restricted file access and no network access. It runs only BranchLens parsers. API errors omit source text and stack traces. Secret scanning is heuristic. Review file selections and use public repositories only.
+The browser verifies each file against the selected Git commit. Spring checks the snapshot again and sends text through a pipe to a disposable, sandboxed JVM. The macOS worker has a 192 MiB heap, a 10-second deadline, restricted file access and no network access. It runs only BranchLens parsers. API errors omit source text and stack traces. Secret scanning is heuristic. Review file selections and use public repositories only.
 
-**Local use only.** The current sandbox depends on macOS. Public launch needs verified host-level CPU, memory, disk and network controls, public request limits and a separate decision on Gemini access. Keep the local server off public proxies and the Gemini key off any public instance. See [Goal 4 decisions](docs/decisions.md#goal-4--quality-and-safety).
+## Hosting on Render
+
+The [Dockerfile](Dockerfile) builds the UI with Node 22 and packages it with Spring Boot in one Java 21 runtime. The [Render configuration](render.yaml) targets one Free web service on `main` with manual deploys and `GET /api/health`. The service listens on Render’s assigned port. There is no database, persistent disk or external parser service.
+
+The image starts locked. Only health checks are available while verifying the host. The public website and uploads require both an explicit release setting and a successful sandbox check. Hosted explanations use the local evidence engine. Never add a Gemini key to Render. The local launcher and optional Gemini settings stay separate.
+
+[Render Free](https://render.com/docs/free) can sleep after 15 minutes without requests. Allow about a minute for a cold start. The [free compute plan](https://render.com/docs/compute-plans) supplies 0.1 CPU and 512 MB RAM. Expected cost is **$0 per month** within the free allowances. Shared quotas and cold starts make this a portfolio configuration with no uptime guarantee. See the [hosting decisions](docs/decisions.md#goal-5--render-hosting) and [verification log](docs/progress.md#goal-5--launch-verification).
 
 ## Explore the offline example
 

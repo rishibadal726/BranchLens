@@ -10,6 +10,10 @@ public class BranchLensApplication {
             com.branchlens.api.ParserWorker.main(args);
             return;
         }
+        if (com.branchlens.api.Hosting.ENABLED) {
+            System.setProperty("server.address", "0.0.0.0");
+            System.setProperty("server.port", System.getenv().getOrDefault("PORT", "10000"));
+        }
         SpringApplication.run(BranchLensApplication.class, args);
     }
 }

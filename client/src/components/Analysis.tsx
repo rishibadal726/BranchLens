@@ -30,7 +30,7 @@ function Explanation({ data, identity, evidence, children }: Props) {
   const [saved] = useState(() => savedExplanation(data, identity))
   const [text, setText] = useState(saved.text)
   const [local, setLocal] = useState(saved.local)
-  const enough = evidence.facts.some((f) => !['LANGUAGE', 'LIMITED', 'CONTAINS'].includes(f))
+  const enough = import.meta.env.VITE_HOSTED !== 'true' && evidence.facts.some((f) => !['LANGUAGE', 'LIMITED', 'CONTAINS'].includes(f))
   async function request() {
     setConfirm(false)
     setStatus('loading')

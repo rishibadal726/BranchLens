@@ -35,7 +35,7 @@ export function Home({ open, share }: { open: (session: Live) => void; share?: s
         <Brand />
         <nav aria-label="Main">
           <button onClick={() => setHelp(true)}>How it works</button>
-          <a href="https://github.com/" rel="noreferrer" target="_blank">
+          <a href="https://github.com/rishibadal726/BranchLens" rel="noreferrer" target="_blank">
             GitHub <ArrowUpRight />
           </a>
         </nav>
@@ -104,8 +104,9 @@ export function Home({ open, share }: { open: (session: Live) => void; share?: s
               selection.
             </li>
             <li>
-              Confirm to send selected text to your local server for static analysis. Nothing is
-              executed.
+              Confirm to send selected text to{' '}
+              {import.meta.env.VITE_HOSTED === 'true' ? 'BranchLens on Render' : 'your local server'}.
+              BranchLens analyzes the files in memory without running the code.
             </li>
             <li>Follow source references, trace potential impact and compare branches.</li>
           </ol>
