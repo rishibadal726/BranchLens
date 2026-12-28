@@ -84,6 +84,9 @@ final class GeminiSummaryProvider implements SummaryProvider {
             .followRedirects(HttpClient.Redirect.NEVER).build();
     private final Semaphore slot = new Semaphore(1);
     private volatile long retryAt;
+    // Prompts contain only server-authored text. Never store repository names or source.
+    private final Map<String,String> answers = new LinkedHashMap<>();
+    private final LocalRequestFilter.Window generations = new LocalRequestFilter.Window(6);
 
     GeminiSummaryProvider() {
         this("true".equalsIgnoreCase(System.getenv("BRANCHLENS_GEMINI_FREE_TIER"))
@@ -103,7 +106,6 @@ final class GeminiSummaryProvider implements SummaryProvider {
 
     @Override public String explain(Evidence evidence) {
         if (key == null || key.isBlank()) throw new Unavailable("disabled");
-        if (System.currentTimeMillis() < retryAt) throw new Unavailable("quota");
         if (!slot.tryAcquire()) throw new Unavailable("busy");
         try {
             // Reconstruct from a closed vocabulary even if called outside the controller.
@@ -114,6 +116,8 @@ final class GeminiSummaryProvider implements SummaryProvider {
             if (facts.isEmpty() || facts.size()>16) throw new Unavailable("insufficient");
             String prompt = "[item] is the selected " + Kind.valueOf(evidence.kind()).name().toLowerCase(Locale.ROOT)
                     + ". " + String.join(" ", facts.stream().map(f -> f.text).toList());
+            if (answers.containsKey(prompt)) return answers.get(prompt);
+            if (System.currentTimeMillis() < retryAt || !generations.take()) throw new Unavailable("quota");
             String body = JSON.writeValueAsString(Map.of(
                     "model", MODEL, "store", false, "system_instruction", INSTRUCTIONS, "input", prompt,
                     "generation_config", Map.of("max_output_tokens", 640)));
@@ -122,7 +126,12 @@ final class GeminiSummaryProvider implements SummaryProvider {
                     .header("Api-Revision", "2026-05-20")
                     .header("x-goog-api-key", key)
                     .POST(HttpRequest.BodyPublishers.ofString(body, UTF_8)).build();
-            var pending = client.sendAsync(request, HttpResponse.BodyHandlers.ofString(UTF_8));
+            var bytes = new java.io.ByteArrayOutputStream();
+            var pending = client.sendAsync(request, HttpResponse.BodyHandlers.ofByteArrayConsumer(chunk ->
+                    chunk.ifPresent(data -> {
+                        if (data.length > 65536 - bytes.size()) throw new Unavailable("unavailable");
+                        bytes.writeBytes(data);
+                    })));
             try {
                 var response = pending.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
                 if (response.statusCode()==429) {
@@ -130,7 +139,10 @@ final class GeminiSummaryProvider implements SummaryProvider {
                     throw new Unavailable("quota");
                 }
                 if (response.statusCode()!=200) throw new Unavailable("unavailable");
-                return answer(response.body(), prompt);
+                String text = answer(bytes.toString(UTF_8), prompt);
+                if (answers.size() >= 128) answers.remove(answers.keySet().iterator().next());
+                answers.put(prompt, text);
+                return text;
             } catch (TimeoutException e) {
                 throw new Unavailable("timeout");
             } catch (ExecutionException e) {

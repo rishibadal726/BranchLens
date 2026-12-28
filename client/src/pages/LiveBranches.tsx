@@ -18,6 +18,7 @@ type Diff = Comparison & { more: boolean }
 const short = (id: string) => id.slice(0, 8)
 function safePatch(f: Change) {
   return f.patch &&
+    f.patch.length <= 65536 &&
     !excludedPath(f.filename) &&
     (!f.previous_filename || !excludedPath(f.previous_filename)) &&
     !secret.test(f.patch)
@@ -127,7 +128,7 @@ function Changes({
   const partial =
     result.more || !result.files || files.length >= 300 || result.commits.length < result.total_commits
   const evidence = useMemo(() => files.map((f) => ({ ...f, patch: safePatch(f) })), [result])
-  const missing = files.filter((f) => !safePatch(f)).length
+  const missing = evidence.filter((f) => !f.patch).length
   const sum = (key: 'additions' | 'deletions') => files.reduce((n, f) => n + f[key], 0)
   return (
     <>
@@ -165,7 +166,7 @@ function Changes({
             <b className="remove">−{sum('deletions')}</b>
           </div>
           {!files.length && <p>No changed files reported in this direction.</p>}
-          {files.map((file) => (
+          {evidence.map((file) => (
             <details className="change" key={file.filename}>
               <summary>
                 <File />
@@ -177,20 +178,16 @@ function Changes({
                 {file.status}
                 {file.previous_filename && ' from ' + file.previous_filename}
               </p>
-              {safePatch(file) ? (
+              {file.patch ? (
                 <pre tabIndex={0}>
-                  {safePatch(file)!
-                    .split('\n')
-                    .map((line, i) => (
-                      <span
-                        key={i}
-                        className={
-                          line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : ''
-                        }
-                      >
-                        {line + '\n'}
-                      </span>
-                    ))}
+                  {file.patch.split('\n').map((line, i) => (
+                    <span
+                      key={i}
+                      className={line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : ''}
+                    >
+                      {line + '\n'}
+                    </span>
+                  ))}
                 </pre>
               ) : (
                 <p>No displayable text patch.</p>

@@ -17,10 +17,6 @@ public class AnalysisController {
     @PostMapping(value="/analyze", produces=MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> analyze(HttpServletRequest request) {
         try {
-            String type = request.getContentType();
-            if (type == null || !type.split(";",2)[0].trim().equalsIgnoreCase("application/json")
-                    || request.getHeader("Content-Encoding") != null)
-                throw new AnalysisException(415, "CONTENT_TYPE", "Send uncompressed application/json.");
             if (request.getContentLengthLong() > SnapshotValidator.MAX_BODY) throw AnalysisException.tooLarge();
             byte[] body = request.getInputStream().readNBytes(SnapshotValidator.MAX_BODY + 1);
             return reply(200, service.analyze(SnapshotValidator.parse(body)));

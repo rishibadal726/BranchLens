@@ -77,7 +77,10 @@ export function PreviewDialog({
     }
     return [...dirs].sort()
   }, [preview, filter])
-  const inside = folder ? entries.filter((e) => e.path.startsWith(folder)) : []
+  const inside = useMemo(
+    () => (folder ? entries.filter((e) => e.path.startsWith(folder)) : []),
+    [preview, folder],
+  )
   const complete = !!inside.length && inside.every((f) => selected.has(f.path))
   function toggleFolder() {
     const next = new Set(selected)
@@ -87,9 +90,14 @@ export function PreviewDialog({
     }
     choose(next)
   }
-  const matches =
-    preview?.eligible.filter((f) => f.path.toLowerCase().includes(filter.trim().toLowerCase())) ?? []
-  const total = preview?.eligible.reduce((n, e) => n + (selected.has(e.path) ? e.size : 0), 0) ?? 0
+  const matches = useMemo(() => {
+    const needle = filter.trim().toLowerCase()
+    return needle ? entries.filter((f) => f.path.toLowerCase().includes(needle)) : entries
+  }, [preview, filter])
+  const total = useMemo(
+    () => entries.reduce((n, e) => n + (selected.has(e.path) ? e.size : 0), 0),
+    [preview, selected],
+  )
   const over = selected.size > fileLimit || total > sourceLimit
   const large = entries.length > fileLimit || entries.reduce((sum, e) => sum + e.size, 0) > sourceLimit
   async function submit() {

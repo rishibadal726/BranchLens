@@ -80,6 +80,26 @@ class GeminiSummaryProviderTest {
         assertEquals(1,calls.get());
     }
 
+    @Test void cachesOnlySuccessfulAnswersAndBoundsGenerationRate() {
+        var provider = provider();
+        for (int i=0;i<12;i++) assertEquals(paragraph,provider.explain(evidence));
+        assertEquals(1,calls.get());
+        status=503;
+        for (int i=0;i<5;i++) {
+            var other = new SummaryProvider.Evidence("FILE",List.of("DEFINES"));
+            assertThrows(GeminiSummaryProvider.Unavailable.class,()->provider.explain(other));
+        }
+        var error = assertThrows(GeminiSummaryProvider.Unavailable.class,
+                ()->provider.explain(new SummaryProvider.Evidence("FOLDER",List.of("BUILD"))));
+        assertEquals("quota",error.getMessage());
+        assertEquals(6,calls.get());
+    }
+
+    @Test void rejectsExcessiveUpstreamResponses() {
+        response="a".repeat(100000);
+        fallback(provider(),"unavailable");
+    }
+
     @Test void absentKeyMakesNoRequest() {
         fallback(new GeminiSummaryProvider(null,endpoint,Duration.ofSeconds(1)),"disabled");
         assertEquals(0,calls.get());

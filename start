@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Build BranchLens and launch its loopback server. Read .env as data only."""
+import argparse
+import os
+from pathlib import Path
+import re
+import socket
+import stat
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+KEYS = ("GEMINI_API_KEY", "BRANCHLENS_GEMINI_FREE_TIER")
+
+
+def settings(path):
+    values = {}
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+                return {}
+            content = stream.read(16385)
+            if len(content) > 16384:
+                return {}
+            for line in content.decode("utf-8").splitlines():
+                match = re.fullmatch(r"""\s*(?:export\s+)?(\w+)\s*=\s*(["']?)([\w.-]{1,256})\2\s*(?:#.*)?""", line, re.ASCII)
+                if match and match[1] in KEYS:
+                    values[match[1]] = match[3]
+    except (OSError, UnicodeError):
+        return {}
+    if values.get(KEYS[1], "").lower() == "true" and values.get(KEYS[0]):
+        return values
+    return {}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8183)
+    parser.add_argument("--local-only", action="store_true", help="disable Gemini for this run")
+    args = parser.parse_args()
+    if not 1024 <= args.port <= 65535:
+        parser.error("Choose a port between 1024 and 65535.")
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", args.port))
+        except OSError:
+            sys.exit(f"Port {args.port} is busy or unavailable. Try ./start --port {8184 if args.port != 8184 else 8185}")
+    if not Path("/usr/bin/sandbox-exec").is_file():
+        sys.exit("The restricted parser needs macOS sandbox-exec.")
+    jdk = ROOT / ".tools/jdk-21/Contents/Home"
+    if not jdk.is_dir():
+        jdk = Path(subprocess.check_output(["/usr/libexec/java_home", "-v", "21"], text=True).strip())
+    build = {k: v for k, v in os.environ.items() if k not in KEYS}
+    build["JAVA_HOME"] = str(jdk)
+    build["PATH"] = str(jdk / "bin") + os.pathsep + build["PATH"]
+    client = ROOT / "client"
+    server = ROOT / "server"
+    if not (client / "node_modules/.bin/vite").is_file():
+        subprocess.run(["npm", "ci"], cwd=client, env=build, check=True)
+    subprocess.run(["npm", "run", "build"], cwd=client, env=build, check=True)
+    subprocess.run(["./mvnw", "-q", "-DskipTests", "clean", "package"], cwd=server, env=build, check=True)
+    # Pass only the two validated settings to the server, after the builds have finished.
+    runtime = {"LANG": "en_US.UTF-8", "PATH": "/usr/bin:/bin"}
+    if not args.local_only:
+        runtime.update(settings(ROOT / ".env"))
+    print("Gemini available on request." if KEYS[0] in runtime else "Local explanations enabled.")
+    print(f"Opening BranchLens server at http://127.0.0.1:{args.port}/  (Control+C to stop)", flush=True)
+    java = str(jdk / "bin/java")
+    jar = server / "target/branchlens-0.1.0-SNAPSHOT.jar"
+    os.chdir(server)
+    os.execve(java, [java, "-jar", str(jar), "--server.address=127.0.0.1", f"--server.port={args.port}"], runtime)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit("Startup failed. Check Java 21, Node 22 and the build output above.")

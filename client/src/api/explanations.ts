@@ -171,6 +171,7 @@ async function generate({ kind, facts, slots }: Evidence): Promise<Result> {
       credentials: 'omit',
       signal: AbortSignal.timeout(14000),
     })
+    if (response.status === 429) return { status: 'quota', text: '' }
     if (!response.ok) throw new Error()
     const result = (await response.json()) as Result
     if (result.status !== 'gemini') return { status: result.status, text: '' }

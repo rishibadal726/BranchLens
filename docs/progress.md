@@ -4,8 +4,8 @@
 | --- | --- |
 | 1. Foundation | Complete |
 | 2. Core & UI/UX | Complete with local examples |
-| 3. MVP | Complete locally through Goal 3.2, live Gemini verification pending |
-| 4. Quality & safety | Pending |
+| 3. MVP | Complete locally through Goal 3.2. Live Gemini checked during Goal 4. |
+| 4. Quality & safety | Local macOS checks complete. Public launch gate remains open. |
 | 5. Public launch | Pending |
 | 6. Enhancements | Pending |
 
@@ -137,4 +137,38 @@ Restored **Analysis**, added **View source code** and moved comment and declarat
 | Capacity and GitHub | The 128-file, cross-batch, quota and size checks passed. A real public import of `octocat/Hello-World` at `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d` returned structure-only README coverage. The branch comparison reported one changed file, one addition and one deletion. |
 | Data handling | A synthetic environment marker with the free-tier confirmation off yielded a disabled response. No marker or matching key signatures appeared in checked source, compiled assets, build/test reports or server logs. The controlled import verified that repository text stays out of explanation requests and that the export omits generated prose, credential fields and source. |
 
-No local Gemini API key was available. Tests used loopback HTTP responses and browser mocks. Actual Google access, latency, wording and factual quality remain unverified. A bounded set of categories can omit detail, and generated text can still contain errors. Responsive tests used Chrome viewport emulation. Goal 4 remains pending.
+At Goal 3.2 verification time, no local Gemini API key was available. Tests used loopback HTTP responses and browser mocks. Actual Google access, latency, wording and factual quality remain unverified. A bounded set of categories can omit detail, and generated text can still contain errors. Responsive tests used Chrome viewport emulation. Goal 4 remains pending.
+
+## Goal 4 — Quality and safety
+
+Local changes build on `4a3e6fe`. The [macOS launcher](../start) reads the two optional Gemini settings after the build. [Request checks and parser isolation](decisions.md#goal-4--quality-and-safety) protect the API. Both GitHub download methods verify content against the pinned tree. The preview avoids repeated sorting and filtering. The branch view reuses screened patches. The approved homepage, typography, graph controls, Analysis, View source code and Supporting evidence remain in place.
+
+### Verification on this Mac
+
+| Check | Observed result |
+| --- | --- |
+| Java and production builds | 42 original tests passed before changes. Final `./mvnw clean verify` passed 49 tests with zero skips, failures or errors. TypeScript and Vite built successfully with the existing React compiler directive warning. Ran the packaged JAR. |
+| Parser and input boundary | Verified Java, JavaScript, TypeScript, Python and structural fallback, ambiguous references, malformed Java, cycles, exact dependency edges and repeatable results. Direct tests covered untrusted origins, forwarded requests, malformed and deeply nested JSON, conflicting paths, secrets, exclusions, byte and file limits. |
+| Worker | A trusted test probe in the same sandbox failed to read or write outside its scratch area or connect to a listening local socket. It had a separate PID, restricted environment and bounded heap. A sleeping probe was killed using a 1.2-second test deadline. A separate heap exhaustion probe exited. Later jobs succeeded. No worker scratch directories remained after verification. Production uses 10 seconds. |
+| Request limits | A burst of five full-size analysis requests returned one 200 and four 429 responses. With Gemini disabled, 20 valid explanation requests returned local fallback and the 21st returned 429. Invalid origin and host returned 403. Encoded uploads returned 415. |
+| Dependencies | `npm audit --json` reported zero known vulnerabilities. OSV batch queries for the resolved Maven coordinates returned zero matches for 45 runtime artifacts and 53 including test scope. This is a point-in-time advisory check. Build plugins, the JDK and OS were outside the dependency scan. |
+| Gemini | Loopback mocks covered timeout, quotas, oversized and unsafe responses, reuse, rate limits and fallback. With the existing free-tier confirmation, one opt-in request from the bundled example returned a Gemini paragraph. It correctly described the API build folder, declared database dependency and possible effect on the web service. The model's other outputs and the account billing state were not independently verified. |
+| Local startup and secrets | Verified `./start --port 8194` with the existing ignored settings and `./start --local-only --port 8194` with Gemini disabled. Port 8183 was already occupied and produced the expected message. Exercised missing file, quoted settings, shell syntax and symlink handling. Restricted the existing local file to mode 600, preserving its contents. Scanned source, built files, test and server output and locally reachable Git objects for the configured key. No matches. |
+| Chrome | Demo, integration, capacity and refinement suites passed. The 44 demo and 16 integration axe scans reported zero violations for the selected rules at widths 1440, 820, 390 and 320. Verified keyboard navigation, focus, error and empty states, source lines, graph controls, comparisons, share and export. Nine desktop viewports from 1024×600 to 1920×1080 fit the homepage and three workspace views. The integration suite now initializes axe before navigation to preserve the packaged content security policy. |
+| Repository workflows | Controlled fixtures covered truncation, wrong repository, invalid branch, duplicate tree path, tampered blob, offline recovery, quota handling, partial results, selection reuse and 128 files with at most four simultaneous reads. The real public `octocat/Hello-World` README at `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d` showed structural coverage. GitHub comparison returned one changed file with one added and one removed line. |
+
+### Packaged API measurements
+
+The loopback HTTP client sent synthetic 16 KiB JavaScript modules in a ring to `POST /api/analyze`. Each size used a warm-up request and three measured requests, each with a new worker. Timing includes upload, validation, process startup, analysis, serialization and response transfer. Each response contained the full cycle and all expected reachable modules from the first file. Resident memory came from periodic macOS `ps` samples of the worker process.
+
+| Files | Input text | Median | Range | Highest sampled worker RSS |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 320 KiB | 341 ms | 334–348 ms | 80.5 MiB |
+| 64 | 1 MiB | 456 ms | 456–461 ms | 85.2 MiB |
+| 128 | 2 MiB | 642 ms | 636–655 ms | 95.8 MiB |
+
+The selection limits remain 128 files, 64 KiB each, 2 MiB total and 4 MiB encoded. Samples can miss short peaks. These figures describe one local machine and fixture. They exclude GitHub download time, browser rendering and the parent server's memory.
+
+### Remaining launch requirements
+
+The macOS sandbox is host-specific and uses the current account. Whole-process native memory, CPU and disk quotas still need host enforcement. Public proxy policy, per-user quotas, production load, additional browsers and physical devices remain unverified. Keep the app local and keep the shared Gemini key out of public instances. Goal 5 can begin with host evaluation when authorized. Public deployment requires the [launch checks](decisions.md#public-launch-gate).

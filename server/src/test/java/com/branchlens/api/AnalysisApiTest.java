@@ -101,6 +101,39 @@ class AnalysisApiTest {
         }
     }
 
+    @Test void rejectsDisguisedPathsCredentialsAndComplexJson() throws Exception {
+        for (String path : List.of("a/%2e%2e/b","file\u202Etxt","a/.. ","a/.git./b","__proto__",
+                ".turbo/app.ts","app-firebase-adminsdk-user.json","model.safetensors","build.tsbuildinfo"))
+            assertEquals(400, assertThrows(AnalysisException.class, () ->
+                    SnapshotValidator.parse(body(List.of(file(path,"text"))).getBytes(java.nio.charset.StandardCharsets.UTF_8))).status);
+        for (String marker : List.of("AIza"+"x".repeat(35), "access_token = '"+ "p".repeat(14)+"'",
+                "https://test:"+"a".repeat(12)+"@example.invalid","xoxb-"+"a".repeat(20),"\u0090")) {
+            var failure = assertThrows(AnalysisException.class, () -> SnapshotValidator.parse(
+                    body(List.of(file("test.ts",marker))).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            assertEquals(400, failure.status);
+            String response = failure.getMessage();
+            assertFalse(response.contains(marker));
+        }
+        for (String payload : List.of("[".repeat(5000)+"]".repeat(5000), "{\"files\":[],\"files\":[]}",
+                body(List.of(file("file","hello"),file("file/child","world")))))
+            assertEquals(400,assertThrows(AnalysisException.class, () -> SnapshotValidator.parse(
+                    payload.getBytes(java.nio.charset.StandardCharsets.UTF_8))).status);
+    }
+
+    @Test void restrictsOriginsAndForwardingBeforeProcessing() throws Exception {
+        for (var endpointPath : List.of("/api/analyze","/api/explain")) {
+            for (var header : List.of("Origin","X-Forwarded-For","Forwarded")) {
+                var req = HttpRequest.newBuilder(endpoint.resolve(endpointPath))
+                        .header(header,"https://untrusted.invalid").header("Content-Type","application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("privateMarker")).build();
+                var reply = client.send(req,HttpResponse.BodyHandlers.ofString());
+                assertEquals(403,reply.statusCode());
+                assertFalse(reply.body().contains("privateMarker"));
+                assertEquals("no-store",reply.headers().firstValue("Cache-Control").orElseThrow());
+            }
+        }
+    }
+
     @Test void busyParserAndDeadline() throws Exception {
         var service=new AnalysisService();
         var release=new CountDownLatch(1);

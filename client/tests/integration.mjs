@@ -1,4 +1,5 @@
 // Deterministic GitHub boundary with a real packaged Spring Boot server. No outside requests.
+import { createHash } from 'node:crypto'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -29,12 +30,14 @@ const paths = {
   link: 'demo',
   nestedmodule: 'demo',
 }
-const entries = Object.keys(paths).map((path, i) => ({
+const entries = Object.keys(paths).map((path) => ({
   path,
   type: path === 'nestedmodule' ? 'commit' : 'blob',
   mode: path === 'link' ? '120000' : path === 'nestedmodule' ? '160000' : '100644',
   size: Buffer.byteLength(paths[path]),
-  sha: (i + 1).toString(16).padStart(40, '0'),
+  sha: createHash('sha1')
+    .update('blob ' + Buffer.byteLength(paths[path]) + '\0' + paths[path])
+    .digest('hex'),
 }))
 const commit = (id) => ({
   sha: id,
@@ -80,8 +83,8 @@ async function setup(width, scenario = 'normal') {
       if (scenario === 'network') return route.abort()
       return ok({
         private: scenario === 'private',
-        default_branch: 'main',
-        full_name: repository,
+        default_branch: scenario === 'badbranch' ? '../main' : 'main',
+        full_name: scenario === 'mismatch' ? 'other/name' : repository,
         description: 'Test order flow',
       })
     }
@@ -93,14 +96,18 @@ async function setup(width, scenario = 'normal') {
     if (path === '/languages') return ok({ Java: 1200, TypeScript: 800 })
     if (scenario === 'empty') return route.fulfill({ status: 409, json: {} })
     if (path.startsWith('/git/commits/')) return ok(commit(path.split('/').at(-1)))
+    if (scenario === 'tampered' && path.startsWith('/git/trees/'))
+      return ok({ sha: tree, truncated: false, tree: [entries[0]] })
     if (path === '/git/trees/' + tree)
       return ok({
         sha: tree,
         truncated: scenario === 'truncated',
         tree:
-          scenario === 'large'
-            ? Array.from({ length: 32 }, (_, i) => ({ ...entries[0], path: i + '.md' }))
-            : entries,
+          scenario === 'duplicate'
+            ? [entries[0], entries[0]]
+            : scenario === 'large'
+              ? Array.from({ length: 32 }, (_, i) => ({ ...entries[0], path: i + '.md' }))
+              : entries,
       })
     if (path.startsWith('/git/blobs/')) {
       const entry = entries.find((e) => e.sha === path.split('/').at(-1))
@@ -109,7 +116,9 @@ async function setup(width, scenario = 'normal') {
       return ok({
         ...entry,
         encoding: 'base64',
-        content: Buffer.from(paths[entry.path]).toString('base64'),
+        content: Buffer.from(
+          scenario === 'tampered' ? 'x'.repeat(entry.size) : paths[entry.path],
+        ).toString('base64'),
       })
     }
     if (path === '/compare/' + sha + '...' + head)
@@ -133,8 +142,10 @@ async function setup(width, scenario = 'normal') {
     errors.push('Unexpected request ' + path)
     return route.abort()
   })
-  await p.goto(url)
-  await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') })
+  // Load the test harness before navigation so the real script policy stays active.
+  await p.addInitScript({ path: require.resolve('axe-core/axe.min.js') })
+  const document = await p.goto(url)
+  assert.match(document.headers()['content-security-policy'], /default-src 'self'/)
   return { p, calls }
 }
 async function scan(p, name) {
@@ -290,6 +301,9 @@ try {
     await p.close()
   }
   for (const [scenario, match] of [
+    ['mismatch', /verified public/],
+    ['badbranch', /invalid metadata/],
+    ['duplicate', /invalid metadata/],
     ['limit', /rate limit/],
     ['network', /could not be reached/],
     ['private', /verified public/],
@@ -304,10 +318,20 @@ try {
     await p.close()
     console.log(scenario, 'passed')
   }
+  {
+    const { p, calls } = await setup(1000, 'tampered')
+    await preview(p)
+    await p.getByText('Analyze selection', { exact: true }).click()
+    await p.getByText(/Content differs from the pinned tree/).waitFor()
+    assert(!calls.includes('POST'))
+    await p.close()
+  }
   const { p, calls } = await setup(1000)
   for (const invalid of [
     'http://github.com/a/b',
     'https://user@github.com/a/b',
+    'https://github.com/a/b#readme',
+    'https://github.com/a/%2e%2e',
     'https://github.com:443/a/b',
     'github.com/a/..',
     'github.com/a/b?token=x',
