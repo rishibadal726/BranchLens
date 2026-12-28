@@ -6,7 +6,7 @@ COPY client/ ./
 RUN VITE_HOSTED=true npm run build
 
 FROM ubuntu:24.04 AS guard
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libseccomp-dev linux-libc-dev
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libseccomp-dev linux-libc-dev libcap2-bin
 COPY deploy/worker.c /worker.c
 RUN gcc -O2 -Wall -Wextra -Werror -static -o /worker /worker.c -lseccomp
 
@@ -25,7 +25,9 @@ RUN mkdir /grammars && cd /grammars && for lib in /root/.m2/repository/io/github
 
 FROM eclipse-temurin:21-jre-noble
 WORKDIR /opt/branchlens
-COPY --from=guard /worker ./worker
+# The fixed guard can drop inherited group memberships before applying no_new_privs.
+COPY --from=guard --chmod=0555 /worker ./worker
+RUN --mount=type=bind,from=guard,source=/usr/sbin/setcap,target=/tmp/setcap /tmp/setcap cap_setgid=p ./worker
 COPY --from=backend /grammars/ ./grammars/
 COPY --from=backend /runtime/BOOT-INF/ ./
 ENV BRANCHLENS_HOSTED=true MALLOC_ARENA_MAX=2

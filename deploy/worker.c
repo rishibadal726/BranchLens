@@ -3,6 +3,8 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/landlock.h>
+#include <linux/capability.h>
+#include <grp.h>
 #include <sched.h>
 #include <signal.h>
 #include <string.h>
@@ -94,7 +96,27 @@ int main(int argc, char **argv) {
     probe = argc == 2 && strcmp(argv[1], "--wait-test") == 0;
     REQUIRE(argc >= 2);
     REQUIRE(geteuid() != 0);
-    REQUIRE(getegid() != 0);
+    // Render can supply group 0 even with a non-root Docker USER. The only
+    // capability this fixed launcher requests is to discard all inherited groups.
+    // No file, network, JVM or repository operations happen with that capability.
+    struct __user_cap_header_struct header = {.version=_LINUX_CAPABILITY_VERSION_3};
+    struct __user_cap_data_struct caps[2] = {0};
+    REQUIRE(syscall(SYS_capget, &header, caps) == 0);
+    unsigned int mask = 1u << CAP_SETGID;
+    if (caps[0].permitted & mask) {
+        memset(caps, 0, sizeof(caps));
+        caps[0].effective = caps[0].permitted = mask;
+        REQUIRE(syscall(SYS_capset, &header, caps) == 0);
+        REQUIRE(setgroups(0, NULL) == 0);
+        REQUIRE(setresgid(10002, 10002, 10002) == 0);
+    }
+    memset(caps, 0, sizeof(caps));
+    REQUIRE(syscall(SYS_capset, &header, caps) == 0);
+    REQUIRE(getgid() != 0 && getegid() != 0);
+    gid_t groups[64];
+    int count = getgroups(64, groups);
+    REQUIRE(count >= 0);
+    for (int i=0; i<count; ++i) REQUIRE(groups[i] != 0);
     REQUIRE(prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0);
     REQUIRE(prctl(PR_SET_PDEATHSIG, SIGKILL) == 0);
     cap(RLIMIT_CORE, 0);

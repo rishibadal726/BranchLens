@@ -72,7 +72,7 @@ final class ParserProcess {
     private static ProcessBuilder command(Path scratch, Class<?> entry) throws IOException {
         if ("Linux".equals(System.getProperty("os.name"))) {
             return new ProcessBuilder("/opt/branchlens/worker", "java",
-                    "-Xms12m", "-Xmx96m", "-Xss512k",
+                    "-Xms12m", "-Xmx64m", "-Xss512k",
                     "-XX:CompressedClassSpaceSize=32m", "-XX:MaxMetaspaceSize=64m", "-XX:MaxDirectMemorySize=8m",
                     "-XX:ReservedCodeCacheSize=24m", "-XX:ActiveProcessorCount=1", "-XX:+UseSerialGC",
                     "-XX:TieredStopAtLevel=1", "-XX:+DisableAttachMechanism", "-XX:-UsePerfData",
