@@ -5,9 +5,9 @@
 | 1. Foundation | Complete |
 | 2. Core & UI/UX | Complete with local examples |
 | 3. MVP | Complete locally through Goal 3.2. Live Gemini checked during Goal 4. |
-| 4. Quality & safety | Local macOS checks complete. Public launch gate remains open. |
-| 5. Public launch | Pending |
-| 6. Enhancements | Pending |
+| 4. Quality & safety | Complete. See the later Linux and Render verification below. |
+| 5. Public launch | Live through Goal 5.1 with public Gemini disabled |
+| 6. Enhancements | Implemented and tested locally. See the release checks below. |
 
 ## Goal 1 — Foundation
 
@@ -122,7 +122,7 @@ Explanations are static interpretations. Their specificity depends on declaratio
 
 ## Goal 3.2 — Gemini and UI refinements
 
-Optional Gemini assistance now covers the repository and architecture overview, services, folders, files, dependency components and branch comparisons. Each request requires consent. Only predefined evidence categories leave the local application. Local analysis, the offline storefront and graph algorithms remain independent. [Free-tier setup](../README.md#optional-gemini-explanations) and the [API contract](decisions.md#post-apiexplain) document the two environment variables and limitations.
+Optional Gemini assistance now covers the repository and architecture overview, services, folders, files, dependency components and branch comparisons. Each request requires consent. Only predefined evidence categories leave the local application. Local analysis, the offline storefront and graph algorithms remain independent. [Free-tier setup](../README.md#optional-gemini-integration) and the [API contract](decisions.md#post-apiexplain) document the two environment variables and limitations.
 
 Restored **Analysis**, added **View source code** and moved comment and declaration references into **Supporting evidence**. The homepage uses viewport height to size the existing design. Workspace panels can scroll independently on desktop.
 
@@ -238,3 +238,60 @@ The review followed the [Appwrite security checklist](https://appwrite.io/blog/p
 - Chrome passed the nine desktop sizing checks, 44 example and 16 integrated accessibility scans, mocked consent, local fallback, dependency exploration, branch comparisons, source links, export and capacity suites. Keyboard testing caught a focus regression in a nested button label. The final tests passed with the label directly on the button. Browser suites were run sequentially after parallel runs produced a graph visibility timeout.
 - The Linux container ran locally at 0.1 CPU and 488 MiB with all Docker capabilities dropped. A synthetic key and configuration flags could not activate hosted Gemini. The 128-file concurrency test returned 200 and 429 in 41.4 seconds. The combined RSS sample during startup was 193,812 KiB. Input limits, spoofed headers, disabled endpoint and recovery checks passed. Repeat using the Goal 5 Docker commands and `node client/tests/hosted-gemini.mjs` while that container runs. The browser test mocks eligibility and Gemini responses on loopback only.
 - These are point-in-time checks. The dependency scans did not cover all OS packages, native components or Maven plugins. Pattern scans cannot prove absence of every secret. The local image scan does not inspect Render's internal build cache. No real provider, durable cloud ledger, trusted visitor identity, long-term traffic or global eligibility control was verified. No additional service was provisioned.
+
+## Goal 6 — Enhancements
+
+The starting checkout passed both production builds and all 62 Java tests. The blueprint's branch patch view, existing reverse traversal, parser worker and source viewer supplied the starting point. No student feedback was available in the project. Priorities came from the requested tasks and review of the current interface. No commit, push or deployment was made.
+
+### Local results
+
+| Check | Observed result |
+| --- | --- |
+| Java 21 and Maven | All 69 tests passed, zero skips or failures. Six grammar tests and a restricted-worker API test extend the original 62. The large fixture includes 128 files, a 123-hop Go path and a Rust module. |
+| React and TypeScript | Production build passed with the existing nonfatal React compiler directive warning. Desktop fit passed at nine sizes. |
+| Browser behavior | Chrome passed the example, live-workspace simulation, selection capacity, refinements and enhancement suites. Axe reported zero violations in 44 example, 16 simulated GitHub and 12 new heatmap, impact and storefront checks. The new checks used widths of 1280, 820, 360 and 320 pixels. Keyboard tests included opening the heatmap and choosing a file. |
+| PR and snapshot evidence | Controlled fixtures covered a moving PR, invalid IDs, API throttling, incomplete results, text-only description rendering, renames, folder diffs, service changes, link filtering and pinned line evidence. One changed module had one direct and one indirect dependent. The impact view reproduced both paths. |
+| Request reuse | Two seven-file snapshots needed 11 blob reads instead of 14 individual reads. Three unchanged paths reused verified text. Only two analysis uploads occurred in total, including the initial workspace. Switching from the PR to the same commit pair and branches added no uploads. The separate 128-file capacity test peaked at four simultaneous reads and submitted once. |
+| Public GitHub from localhost | Imported octocat/Hello-World at `7fd1a60b` and compared another branch. GitHub reported one changed file, +1 and −1. Browsed recent PRs, opened [PR 12058](https://github.com/octocat/Hello-World/pull/12058) and previewed both trees. Full impact assertions used known local fixtures. |
+| Keys and safety | The launcher recognized the existing optional local settings. Gemini consent, budgets, validation and fallback were tested with mocks. No real model call. Hosted availability was false and explanation requests returned 403. Local key comparison found no match in changes, built client assets, packaged application classes, selected build/runtime logs or image metadata. Git and Docker exclusions remain. OSV returned no matches for the two pinned Maven grammar coordinates at check time. This does not cover all native code. |
+
+### Repeatable benchmarks
+
+Use macOS with Google Chrome, Java 21 and Node 22. Follow the [local setup](../README.md#local-setup) to install prerequisites. From the repository root, build the client before packaging the server.
+
+```sh
+(cd client && npm ci && npm run build)
+(cd server && ./mvnw clean verify)
+./start --local-only
+```
+
+- In `server/`, `./mvnw clean verify` runs 69 tests, including all 62 from Goal 5.1. Gemini tests use a local HTTP stub. `./mvnw -q compile exec:java` runs the original checkout fixture demo.
+- In `client/`, `npm run build` checks TypeScript and builds Vite. Browser tests use Playwright Core with installed Google Chrome. `npm run test:ui` builds and checks the bundled workspace on temporary port 4178.
+- With the packaged application running on port 8183, run `npm run test:integration` in `client/` for repeatable GitHub simulations against the real backend. The demo and integration suites include axe checks. Run `npm run test:refinements` for desktop sizing, consent, mocked explanations, reuse and quota fallback. No Gemini key is needed. Run `npm run test:capacity` for 128-file selection, cross-batch dependencies, reuse, exclusions and quota tests. If the packaged server uses port 8184, prefix the full-stack test commands with `BRANCHLENS_PORT=8184`.
+- Run `npm run test:enhancements` in `client/` against the same packaged server to exercise PRs, snapshot consent and reuse, evidence links, responsive layouts and heatmap calculations without contacting GitHub.
+- Optional `npm run test:github -- octocat/Hello-World` uses real public GitHub requests and sends that example's README to the local API. Omit the argument to run all five [public samples](../client/tests/github-live.mjs). Their paths and branches can change.
+
+Run browser suites sequentially. Finish packaging before starting the server. Replacing a running JAR during verification caused a local resource read failure. Restarting the packaged server fixed it. In `client/`, run `npm run test:enhancements` against that server to repeat the request counts.
+
+For the Linux checks, use the [Goal 5 Docker commands](#local-verification) from the project root, adding `--cap-drop=ALL --security-opt no-new-privileges=true` to docker run. Start with a fresh container. After `python3 deploy/smoke.py` deliberately exhausts the shared request budget, run the following before stopping the container.
+
+```sh
+node client/tests/hosted-gemini.mjs
+sleep 65
+python3 deploy/smoke.py --systems
+docker exec branchlens-check cat /sys/fs/cgroup/memory.peak
+docker stop branchlens-check
+```
+
+On local Linux ARM64 Docker with **0.1 CPU and 488 MiB** and no additional swap, the worker passed isolation, forced termination and mixed-language startup checks. A simultaneous pair of 128-file, 2 MiB JavaScript cycle submissions returned HTTP 200 and 429 in **46.69 seconds**. Request, body size, origin and recovery checks passed. The second fixture initially received the expected 429 while the budget was exhausted. After reset, the 128-file Go/Rust case returned 200 in **37.99 seconds** with a 1,707,523-byte result. Peak container memory across these checks was **199,618,560 bytes (190.4 MiB)**. These are single-run wall times including transfer, validation and serialization. The worker itself retains the 40-second hosted deadline. Sequential comparisons can take two jobs.
+
+### Remaining checks
+
+These local measurements do not establish production latency, sustained traffic capacity or compatibility with every repository. The local checks did not include physical mobile devices, other browsers or a live Gemini response. The [student checklist](usability.md) is ready for five volunteers. See [coverage, comparison semantics and privacy](decisions.md#goal-6--local-enhancements). The release targets the existing free service with public Gemini disabled.
+
+### Final release checks
+
+- The production builds, all 69 Java tests and the five Chrome suites passed again. The local launcher recognized the optional Gemini configuration. Tests used mocked responses and confirmed the hosted lock.
+- A local browser imported the public Hello-World README, opened its pinned source, exported JSON, compared branches and commit trees, and analyzed both snapshots for PR 12058.
+- In the capped Docker setup above, the JavaScript pair returned 200 and 429 in 45.00 seconds. The mixed Go and Rust fixture passed in 37.39 seconds. The container peak was 330,850,304 bytes (315.5 MiB). Run-to-run variation is expected.
+- Keep the service locked for the first deployment of a new build. Check the Render worker, termination, language, capacity and host checks before enabling analysis for that same revision. Public Gemini stays off.

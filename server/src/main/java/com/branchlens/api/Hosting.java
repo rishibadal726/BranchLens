@@ -44,9 +44,9 @@ public final class Hosting implements ApplicationRunner {
             step = "languages";
             long start = System.nanoTime();
             var result = service.analyze(sample());
-            for (String id : List.of("class:A","module:a.py","module:a.ts"))
+            for (String id : List.of("class:A","module:a.py","module:a.ts","module:cmd/main.go","module:src/lib.rs"))
                 if (result.routes().get(id).uses().isEmpty()) throw new IllegalStateException();
-            if (result.graph().coverage().size() != 7 || result.partial()) throw new IllegalStateException();
+            if (result.graph().coverage().size() != 13 || result.partial()) throw new IllegalStateException();
             System.out.println("Launch checks: worker, termination and languages passed in "
                     + (System.nanoTime()-start)/1_000_000 + " ms");
             if (!RELEASE) {
@@ -111,7 +111,10 @@ public final class Hosting implements ApplicationRunner {
         return new Snapshot("test/sample","a".repeat(40), List.of(
                 file("A.java","class A { B b; }"), file("B.java","class B {}"),
                 file("a.ts","import './b.js'"), file("b.js","export const b=1"),
-                file("a.py","import b"), file("b.py","b=1"), file("app.rs","fn main() {}")));
+                file("a.py","import b"), file("b.py","b=1"), file("app.rs","fn main() {}"),
+                file("go.mod","module shop"), file("cmd/main.go","package main\nimport \"shop/cart\""),
+                file("cart/cart.go","package cart"), file("Cargo.toml","[package]\nname=\"shop\""),
+                file("src/lib.rs","mod totals;"), file("src/totals.rs","pub fn sum() {}")));
     }
 
     static Snapshot ring() {

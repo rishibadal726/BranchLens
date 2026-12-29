@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test:ui": "npm run build && node tests/workspace.mjs",
     "test:refinements": "node tests/refinements.mjs",
+    "test:enhancements": "node tests/enhancements.mjs",
     "test:capacity": "node tests/capacity.mjs",
     "test:integration": "node tests/integration.mjs",
     "test:github": "node tests/github-live.mjs"

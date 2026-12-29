@@ -88,9 +88,11 @@ export function parseShare(hash: string): Target {
   return { repo, sha }
 }
 export function shareLink({ repo, commit }: Preview) {
-  return location.origin + location.pathname + '#share?' + new URLSearchParams({ repo, rev: commit.sha })
+  return (
+    location.origin + location.pathname + '#share?' + new URLSearchParams({ repo, rev: commit.sha })
+  )
 }
-export function sourceUrl(info: Preview, ref: Location) {
+export function sourceUrl(info: Pick<Preview, 'repo' | 'commit'>, ref: Location) {
   const path = ref.path.split('/').map(encodeURIComponent).join('/')
   return (
     'https://github.com/' +
@@ -189,7 +191,7 @@ async function github<T>(
   if (!response.ok) throw new Error('GitHub returned ' + status + '. Please try again later.')
   const limit = path.startsWith('/git/trees/')
     ? 24 * 1024 * 1024
-    : path.startsWith('/compare/')
+    : path.startsWith('/compare/') || (path.startsWith('/pulls/') && path.includes('/files?'))
       ? 8 * 1024 * 1024
       : path.startsWith('/git/blobs/')
         ? 128 * 1024
@@ -315,6 +317,36 @@ export async function previewRepo(
   }
   if (!branches.some((b) => b.name === branch))
     branches.unshift({ name: branch, commit: { sha: commit.sha } })
+  const { eligible, exclusions } = await readTree(repo, commit, signal)
+  const languages = await github<Record<string, number>>(repo, '/languages', signal)
+    .then(({ value }) => {
+      if (
+        Array.isArray(value) ||
+        Object.values(value).some((size) => !Number.isSafeInteger(size) || size < 0)
+      )
+        invalidMetadata()
+      return value
+    })
+    .catch((e) => {
+      warnings.push('Language statistics unavailable. ' + message(e))
+      return {}
+    })
+  return {
+    repo,
+    branch,
+    defaultBranch: meta.default_branch,
+    description: meta.description ?? '',
+    branches,
+    more,
+    commit,
+    eligible,
+    exclusions,
+    languages,
+    warnings,
+  }
+}
+
+async function readTree(repo: string, commit: Commit, signal: AbortSignal) {
   const treeSha = checkedSha(commit.commit.tree.sha)
   const { value: tree } = await github<{ sha: string; tree: Entry[]; truncated: boolean }>(
     repo,
@@ -348,31 +380,23 @@ export async function previewRepo(
     throw new Error(
       'No eligible files in this snapshot. Only regular text files up to 64 KiB can be analyzed.',
     )
-  const languages = await github<Record<string, number>>(repo, '/languages', signal)
-    .then(({ value }) => {
-      if (
-        Array.isArray(value) ||
-        Object.values(value).some((size) => !Number.isSafeInteger(size) || size < 0)
-      )
-        invalidMetadata()
-      return value
-    })
-    .catch((e) => {
-      warnings.push('Language statistics unavailable. ' + message(e))
-      return {}
-    })
+  return { eligible, exclusions }
+}
+
+// The workspace already verified the public repository. Only read new immutable objects.
+export async function revisionPreview(
+  current: Preview,
+  sha: string,
+  signal: AbortSignal,
+): Promise<Preview> {
+  if (sha === current.commit.sha) return current
+  const commit = await gitCommit(current.repo, checkedSha(sha), signal)
+  if (commit.sha !== sha) invalidMetadata()
   return {
-    repo,
-    branch,
-    defaultBranch: meta.default_branch,
-    description: meta.description ?? '',
-    branches,
-    more,
+    ...current,
+    branch: 'Pinned ' + sha.slice(0, 8),
     commit,
-    eligible,
-    exclusions,
-    languages,
-    warnings,
+    ...(await readTree(current.repo, commit, signal)),
   }
 }
 
@@ -399,9 +423,9 @@ async function gitCommit(repo: string, sha: string, signal: AbortSignal): Promis
 
 export function defaultFiles(files: Entry[]) {
   const rank = (path: string) =>
-    /^(readme(\..*)?|package\.json|(docker-)?compose\.ya?ml|pom.xml)$/i.test(path)
+    /^(readme(\..*)?|package\.json|(docker-)?compose\.ya?ml|pom\.xml|go\.mod|Cargo\.toml)$/i.test(path)
       ? 0
-      : /(^|\/)(src|lib|app|api)\//i.test(path) || /\.(java|[cm]?[jt]sx?|py)$/i.test(path)
+      : /(^|\/)(src|lib|app|api)\//i.test(path) || /\.(java|[cm]?[jt]sx?|py|go|rs)$/i.test(path)
         ? 1
         : 2
   let total = 0
@@ -543,6 +567,21 @@ export async function analyze(
       ? cached
       : { ...cached, preview, skipped: [] }
   }
+  // Reuse only previously verified content with the same path, Git blob ID and size.
+  const unchanged = new Map<string, string>()
+  if (previous && previous.preview.repo === preview.repo) {
+    const wanted = new Map(chosen.map((f) => [f.path, f]))
+    for (const old of previous.preview.eligible) {
+      const file = wanted.get(old.path)
+      if (
+        file &&
+        old.sha === file.sha &&
+        old.size === file.size &&
+        Object.hasOwn(previous.data.files, old.path)
+      )
+        unchanged.set(old.path, previous.data.files[old.path])
+    }
+  }
   const files: { path: string; mode: string; text: string }[] = []
   const skipped: Live['skipped'] = []
   const useRaw = chosen.length > 12
@@ -557,8 +596,7 @@ export async function analyze(
     )
     const results = await Promise.allSettled(
       batch.map((entry) => {
-        if (cached && Object.hasOwn(cached.data.files, entry.path))
-          return Promise.resolve(cached.data.files[entry.path])
+        if (unchanged.has(entry.path)) return Promise.resolve(unchanged.get(entry.path)!)
         const key = entry.sha + ':' + entry.size
         if (!reads.has(key))
           reads.set(
@@ -590,7 +628,8 @@ export async function analyze(
         (skipped.find((s) => s.reason.includes('rate limit')) ?? skipped[0]).reason,
     )
   const body = JSON.stringify({ repository: preview.repo, revision: preview.commit.sha, files })
-  if (new Blob([body]).size > 4194304) throw new Error('Encoded JSON exceeds 4 MiB. Select fewer files.')
+  if (new Blob([body]).size > 4194304)
+    throw new Error('Encoded JSON exceeds 4 MiB. Select fewer files.')
   if (import.meta.env.VITE_HOSTED === 'true') {
     progress('Checking the analysis server… Waking it up can take about a minute.')
     const health = await fetch('/api/health', {
@@ -598,7 +637,9 @@ export async function analyze(
       credentials: 'omit',
       cache: 'no-store',
       redirect: 'error',
-    }).then((response) => response.ok && response.json()).catch(() => null)
+    })
+      .then((response) => response.ok && response.json())
+      .catch(() => null)
     if (health?.status !== 'ok')
       throw new Error('The server is still starting or unavailable. Wait a moment and try again.')
   }
@@ -607,7 +648,10 @@ export async function analyze(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body,
-    signal: AbortSignal.any([signal, AbortSignal.timeout(import.meta.env.VITE_HOSTED === 'true' ? 60000 : 16000)]),
+    signal: AbortSignal.any([
+      signal,
+      AbortSignal.timeout(import.meta.env.VITE_HOSTED === 'true' ? 60000 : 16000),
+    ]),
     credentials: 'omit',
     cache: 'no-store',
     redirect: 'error',
@@ -619,7 +663,8 @@ export async function analyze(
   const result = await response.json()
   if (!response.ok)
     throw new Error(result.message ?? 'Analysis could not finish. Try a smaller selection.')
-  if (!result.summary?.items) throw new Error('The analysis was incomplete. Refresh BranchLens and try again.')
+  if (!result.summary?.items)
+    throw new Error('The analysis was incomplete. Refresh BranchLens and try again.')
   if (result.revision !== preview.commit.sha || result.repository !== preview.repo)
     throw new Error('Analysis snapshot mismatch.')
   const data: Example = {
@@ -656,7 +701,13 @@ export async function compare(repo: string, base: string, head: string, signal: 
       invalidMetadata()
     for (const parent of c.parents) checkedSha(parent?.sha)
   }
-  for (const file of value.files ?? []) {
+  validateChanges(value.files ?? [])
+  return { ...value, more }
+}
+
+function validateChanges(files: Change[]) {
+  const count = (v: number) => Number.isSafeInteger(v) && v >= 0
+  for (const file of files) {
     if (
       typeof file?.filename !== 'string' ||
       typeof file.status !== 'string' ||
@@ -667,5 +718,68 @@ export async function compare(repo: string, base: string, head: string, signal: 
     )
       invalidMetadata()
   }
-  return { ...value, more }
+}
+
+type Pull = {
+  number: number
+  title: string
+  body: string | null
+  state: string
+  merged: boolean
+  draft: boolean
+  changed_files: number
+  base: { sha: string }
+  head: { sha: string }
+}
+
+function validNumber(n: number) {
+  if (!Number.isSafeInteger(n) || n < 1) throw new Error('Enter a positive pull request number.')
+  return n
+}
+
+function titleOf(row: Pull) {
+  if (typeof row?.title !== 'string') invalidMetadata()
+  return {
+    number: validNumber(row.number),
+    title: secret.test(row.title) ? 'Title withheld' : row.title.slice(0, 256),
+  }
+}
+
+export async function recentPulls(repo: string, signal: AbortSignal) {
+  const { value } = await github<Pull[]>(repo, '/pulls?state=all&per_page=10', signal)
+  if (!Array.isArray(value) || value.length > 10) invalidMetadata()
+  return value.map(titleOf)
+}
+
+export async function pullRequest(repo: string, number: number, signal: AbortSignal) {
+  const path = '/pulls/' + validNumber(number)
+  const read = async () => {
+    const { value: p } = await github<Pull>(repo, path, signal)
+    if (
+      p.number !== number ||
+      !['open', 'closed'].includes(p.state) ||
+      typeof p.merged !== 'boolean' ||
+      (p.body != null && typeof p.body !== 'string') ||
+      !Number.isSafeInteger(p.changed_files) ||
+      p.changed_files < 0
+    )
+      invalidMetadata()
+    return {
+      ...titleOf(p),
+      description: secret.test(p.body ?? '') ? 'Description withheld for privacy.' : p.body,
+      status: p.merged ? 'Merged' : p.state === 'closed' ? 'Closed' : p.draft ? 'Draft' : 'Open',
+      base: checkedSha(p.base?.sha),
+      head: checkedSha(p.head?.sha),
+      total: p.changed_files,
+    }
+  }
+  const first = await read()
+  const { value: files, more } = await github<Change[]>(repo, path + '/files?per_page=100', signal)
+  if (!Array.isArray(files) || files.length > 100) invalidMetadata()
+  validateChanges(files)
+  // GitHub's PR file endpoint has no SHA parameter. Reject a moving target.
+  const last = await read()
+  if (first.base !== last.base || first.head !== last.head || first.total !== last.total)
+    throw new Error('This pull request changed while loading. Please open it again.')
+  return { ...last, files, partial: more || files.length !== last.total }
 }

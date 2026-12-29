@@ -8,7 +8,7 @@ public final class RepositoryAnalyzer {
             "build", ".venv", "vendor", "__pycache__", ".next", "generated");
     private final List<LanguageAnalyzer> analyzers;
 
-    public RepositoryAnalyzer() { this(List.of(new JavaAnalyzer(), new ImportAnalyzer())); }
+    public RepositoryAnalyzer() { this(List.of(new JavaAnalyzer(), new ImportAnalyzer(), new SystemsAnalyzer())); }
     public RepositoryAnalyzer(List<LanguageAnalyzer> analyzers) { this.analyzers = List.copyOf(analyzers); }
 
     public RepositoryGraph analyze(String name, Map<String, String> snapshot) {
@@ -44,6 +44,10 @@ public final class RepositoryAnalyzer {
             graph.coverage(path, Coverage.STRUCTURE_ONLY);
             if (ManifestAnalyzer.supports(file)) {
                 manifests.put(path, text);
+                for (var analyzer : analyzers) {
+                    if (analyzer.usesManifest(file))
+                        groups.computeIfAbsent(analyzer, key -> new TreeMap<>()).put(path, text);
+                }
                 continue;
             }
             analyzers.stream().filter(a -> a.supports(language)).findFirst().ifPresent(a -> {

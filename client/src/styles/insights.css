@@ -1,0 +1,153 @@
+.modes,
+.scale,
+.measure,
+.lookup,
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65em;
+  margin: 1em 0;
+}
+.modes {
+  width: fit-content;
+  font-size: 0.9em;
+  gap: 0.15em;
+}
+.lookup {
+  align-items: end;
+}
+.lookup label {
+  display: grid;
+  flex: 1;
+  min-width: min(100%, 14em);
+  gap: 0.4em;
+  font-size: 0.91em;
+  font-weight: 650;
+}
+.measure select,
+.lookup input {
+  min-width: 0;
+  background: var(--paper);
+  padding: 0.55em 0.72em;
+  border: 1px solid var(--line);
+  border-radius: 0.5em;
+}
+.lookup input {
+  font-weight: 450;
+  width: 100%;
+}
+.pull,
+.snapshot-box {
+  margin: 1em 0;
+  padding: 1em;
+  border: 1px solid var(--line);
+  border-radius: 0.75em;
+  font-size: 0.94em;
+}
+.pull details p {
+  max-height: 12em;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.pull h2 .reference {
+  display: inline;
+}
+.snapshot-box summary,
+.pull summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--pine);
+  padding: 0.45em 0;
+}
+.snapshot-box details details {
+  padding-left: 1em;
+}
+.snapshot-box p,
+.pull p {
+  margin: 0.5em 0;
+}
+.snapshot-box .primary {
+  margin-top: 0.55em;
+}
+.impact h3 {
+  margin-top: 1em;
+}
+.status-label {
+  font-family: Inter, sans-serif;
+  font-weight: 650;
+  color: var(--pine);
+}
+.link-map {
+  max-height: 26em;
+  overflow: auto;
+}
+.link-map > div {
+  border-top: 1px solid var(--line);
+  padding: 0.7em 0.3em;
+}
+.link-map small {
+  color: var(--soft);
+}
+.route {
+  margin: 0.35em 0;
+}
+.route span {
+  background: var(--sage);
+  padding: 0.28em 0.55em;
+  border-radius: 0.4em;
+  font-weight: 600;
+}
+.heatmap {
+  display: grid;
+  gap: 0.42em;
+  margin-top: 1em;
+}
+.heatmap button {
+  display: grid;
+  text-align: left;
+  grid-template-columns: 1fr auto;
+  gap: 0.32em;
+  font-size: 0.94em;
+  padding: 0.75em;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 0.55em;
+}
+.heatmap small {
+  grid-column: 1/-1;
+}
+.scale span {
+  padding: 0.32em 0.48em;
+  border-radius: 0.38em;
+  border: 1px solid var(--line);
+}
+.heatmap [data-level='1'],
+.scale span:nth-child(2) {
+  background: var(--sage);
+}
+.heatmap [data-level='2'],
+.scale span:nth-child(3) {
+  background: #a2c9b0;
+}
+.heatmap [data-level='3'],
+.scale span:nth-child(4) {
+  background: var(--pine);
+  color: white;
+}
+.heatmap button:hover {
+  box-shadow: 0 0 0 2px var(--pine);
+}
+@media (max-width: 520px) {
+  .snapshot-box,
+  .pull {
+    padding: 0.7em;
+  }
+  .modes button {
+    padding: 0.35em 0.56em;
+  }
+  .live .change summary {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 0.42em;
+  }
+}

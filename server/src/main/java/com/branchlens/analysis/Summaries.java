@@ -32,6 +32,7 @@ public record Summaries(String repository, String architecture, Ref documentatio
         private final Map<String,Node> index = new HashMap<>();
         private final List<Node> files = new ArrayList<>(), services = new ArrayList<>();
         private final List<Link> dependencies = new ArrayList<>(), contexts = new ArrayList<>();
+        private final Map<String,List<Link>> incident = new HashMap<>();
         private final Map<String,List<String>> tech = new LinkedHashMap<>();
         private final Map<String,List<String>> folders = new TreeMap<>();
         private final Map<String,List<String>> definitions = new HashMap<>();
@@ -49,7 +50,11 @@ public record Summaries(String repository, String architecture, Ref documentatio
                 if (n.kind()==Kind.SERVICE) services.add(n);
             }
             for (var l:graph.links()) {
-                if (l.basis()!=Basis.STRUCTURAL) dependencies.add(l);
+                if (l.basis()!=Basis.STRUCTURAL) {
+                    dependencies.add(l);
+                    incident.computeIfAbsent(l.from(),key->new ArrayList<>()).add(l);
+                    incident.computeIfAbsent(l.to(),key->new ArrayList<>()).add(l);
+                }
                 if (l.relation().equals("build context")) contexts.add(l);
                 if (l.relation().equals("defines"))
                     definitions.computeIfAbsent(l.path(), k->new ArrayList<>()).add(l.to());
@@ -78,17 +83,17 @@ public record Summaries(String repository, String architecture, Ref documentatio
                 facts.add(n.path()+" defines "+n.name()+" as a service.");
                 contexts.stream().filter(c->c.from().equals(n.id())).findFirst()
                         .ifPresent(c->facts.add("Its build uses the files in "+c.to()+"."));
-                relationships(facts, Set.of(n.id()), true);
+                relationships(facts, Set.of(n.id()), Kind.SERVICE);
                 items.put(n.id(),explain("service",facts));
             }
             var roots=folders.keySet().stream().filter(p->p.indexOf('/')==p.length()-1).toList();
             var languages=files.stream().sorted(Comparator.comparing(n->graph.coverage().get(n.path())!=Coverage.ANALYZED)).map(Node::language).filter(l->!l.equals("Unknown")).distinct().toList();
             var markers=tech.values().stream().flatMap(Collection::stream).distinct().toList();
             var facts=new ArrayList<String>();
-            if (!languages.isEmpty()) facts.add("The selected files include "+names(languages,5)+".");
+            if (!languages.isEmpty()) facts.add("This view covers "+files.size()+" selected "+(files.size()==1?"file":"files")+" in "+names(languages,5)+".");
             if (!markers.isEmpty()) facts.add("Project configuration points to "+names(markers,5)+".");
             facts.add(roots.isEmpty() ? "The selected files sit at the repository root."
-                    : "Top-level folders in this selection include "+names(roots,4)+".");
+                    : "The top level includes "+names(roots,4)+".");
             if (services.isEmpty()) {
                 var components=graph.nodes().stream().filter(n->n.kind()==Kind.CLASS || n.kind()==Kind.MODULE)
                         .map(Node::name).distinct().toList();
@@ -105,7 +110,7 @@ public record Summaries(String repository, String architecture, Ref documentatio
             }
             if (examples.isEmpty()) examples.add("No local dependencies could be resolved in this selection.");
             if (!services.isEmpty()) examples.add("Compose defines services including "+names(services.stream().map(Node::name).toList(),4)+".");
-            else if (!dependencies.isEmpty()) examples.add("These links show where files refer to one another. They cannot confirm what runs at startup.");
+            else if (!dependencies.isEmpty()) examples.add("Follow an arrow to see what a component references. The order in which the code runs may differ.");
             return new Summaries(explain("repository",facts),explain("architecture",List.copyOf(examples)),documentation,summaries,items);
         }
 
@@ -123,6 +128,9 @@ public record Summaries(String repository, String architecture, Ref documentatio
                 if (!declared.isEmpty()) facts.add("It declares that "+names(declared,3)+".");
                 if (markers.contains("PostgreSQL")) facts.add("The configuration includes a PostgreSQL image.");
                 facts.add("Changes here can affect how these services are built or started.");
+            } else if (n.name().equals("go.mod") && graph.coverage().get(path)==Coverage.MANIFEST) {
+                facts.add("This file names the Go module. BranchLens uses that name to match local imports to selected packages.");
+                facts.add("Changing the module path could require updates to those imports.");
             } else if (!markers.isEmpty()) {
                 var packages=markers.stream().filter(s->!s.equals("npm")).toList();
                 if (markers.contains("npm")) {
@@ -154,7 +162,11 @@ public record Summaries(String repository, String architecture, Ref documentatio
                     default -> { }
                 }
                 if (!notes.behavior().isEmpty()) facts.add(notes.behavior());
-                relationships(facts,ids,false);
+                relationships(facts,ids,Kind.FILE);
+                if (graph.coverage().get(path)==Coverage.ANALYZED) {
+                    if (n.language().equals("Go")) facts.add("Import links point to the only selected file in a package. Other files may contribute to it.");
+                    if (n.language().equals("Rust")) facts.add("Links here follow external module declarations. They do not track individual function calls.");
+                }
                 if (facts.size()==1 && notes.note()==null) facts.add("The available evidence does not establish its purpose.");
             }
             return explain("file",facts);
@@ -183,7 +195,7 @@ public record Summaries(String repository, String architecture, Ref documentatio
                 else facts.add("Files here include "+names(names,3)+".");
             }
             var ids=paths.stream().flatMap(p->definitions.getOrDefault(p,List.of()).stream()).collect(Collectors.toSet());
-            relationships(facts,ids,false);
+            relationships(facts,ids,Kind.FOLDER);
             if (!builds.isEmpty()) {
                 var servicesInFolder=contexts.stream().filter(l->l.to().equals(dir)).map(Link::from).collect(Collectors.toSet());
                 var related=dependencies.stream().filter(l->servicesInFolder.contains(l.from()))
@@ -194,16 +206,21 @@ public record Summaries(String repository, String architecture, Ref documentatio
             return explain("folder",facts);
         }
 
-        void relationships(List<String> facts, Set<String> ids, boolean service) {
+        void relationships(List<String> facts, Set<String> ids, Kind kind) {
+            boolean service = kind==Kind.SERVICE;
             var outgoing=new LinkedHashSet<String>();
             var incoming=new LinkedHashSet<String>();
-            for (var link:dependencies) {
+            for (var id:ids) for (var link:incident.getOrDefault(id,List.of())) {
                 boolean from=ids.contains(link.from()), to=ids.contains(link.to());
                 if (from==to) continue;
                 Node target=index.get(from?link.to():link.from());
                 (from?outgoing:incoming).add(service?target.name():target.path());
             }
-            if (!outgoing.isEmpty()) facts.add((service?"It declares a dependency on ":"It references ")+names(outgoing,3)+".");
+            if (!outgoing.isEmpty()) {
+                String action = service ? "It declares a dependency on " :
+                        kind==Kind.FOLDER ? "Files here reference " : "It references ";
+                facts.add(action+names(outgoing,3)+".");
+            }
             if (!incoming.isEmpty()) facts.add("Changes here could affect "+names(incoming,3)+" directly.");
             if (service && outgoing.isEmpty() && incoming.isEmpty()) facts.add("No service dependencies were declared in this selection.");
         }

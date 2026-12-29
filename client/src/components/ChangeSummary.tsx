@@ -3,7 +3,8 @@ import { useMemo } from 'react'
 import type { Change } from '../api/github'
 import type { Example } from '../types/snapshot'
 
-const list = (names: string[]) => new Intl.ListFormat('en').format([...new Set(names)].slice(0, 3))
+const format = new Intl.ListFormat('en')
+const list = (names: string[], limit = 3) => format.format([...new Set(names)].slice(0, limit))
 
 // Inspect only visible changed lines. Keep additions and removals separate from intent.
 function describeChanges(data: Example, files: Change[], revision: string, partial: boolean) {
@@ -40,7 +41,8 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
       if (text.includes('useState(')) hints.add('local state')
       const sql = /^CREATE\s+(?:UNIQUE\s+)?(TABLE|INDEX|VIEW)\s+(\w+)/i.exec(text)
       if (sql) hints.add('the ' + sql[2] + ' ' + sql[1].toLowerCase())
-      const declaration = /^(?:export\s+)?(?:async\s+)?(?:function|class|def)\s+(\w+)/.exec(text)
+      const declaration =
+        /^(?:(?:export|pub)\s+)?(?:async\s+)?(?:function|class|def|fn|func|struct)\s+(\w+)/.exec(text)
       if (declaration) hints.add('the ' + declaration[1] + ' declaration')
     }
     const hints = new Set([...plus, ...minus])
@@ -88,7 +90,7 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
         list(changes) +
         (files.length > 3 ? ' and ' + (files.length - 3) + ' more' : '') +
         ' (' +
-        (list(statuses) || 'file updates') +
+        (list(statuses, 4) || 'file updates') +
         ').',
       'The reported files have ' +
         total('additions') +

@@ -58,6 +58,25 @@ class AnalysisApiTest {
         assertTrue(result.at("/summary/architecture").stringValue().contains("a.ts:1"));
     }
 
+    @Test void fullSelectionResolvesGoAndRustInTheRestrictedWorker() throws Exception {
+        var files = new ArrayList<Map<String,String>>();
+        files.add(file("go.mod","module shop"));
+        files.add(file("Cargo.toml","[package]\nname=\"shop\""));
+        files.add(file("main.go","package main\nimport \"shop/p0\""));
+        files.add(file("src/lib.rs","pub mod cart;"));
+        files.add(file("src/cart.rs","pub fn total() {}"));
+        for (int i=0; i<123; i++) {
+            String next = i==122 ? "" : "import \"shop/p"+(i+1)+"\"\n";
+            files.add(file("p"+i+"/price.go","package price\n"+next+"//"+"x".repeat(16000)));
+        }
+        var result=json.readTree(check(body(files),200));
+        assertFalse(result.get("partial").asBoolean());
+        assertEquals(128,result.get("graph").get("coverage").size());
+        assertEquals(123,result.at("/routes/module:main.go/uses/module:p122~1price.go/distance").asInt());
+        assertEquals(1,result.at("/routes/module:src~1lib.rs/uses/module:src~1cart.rs/distance").asInt());
+        assertTrue(result.at("/summary/files/src~1cart.rs/role").stringValue().contains("total"));
+    }
+
     @Test void cyclesAndPartialCoverage() throws Exception {
         var result=json.readTree(check(body(List.of(file("a.js","import './b'; import 'external'"),
                 file("b.js","import './a'"),file("Bad.java","class {"))),200));

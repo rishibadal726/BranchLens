@@ -845,7 +845,7 @@
       }
     },
     "summary" : {
-      "repository" : "The selected files include Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. Top-level folders in this selection include api/, db/ and web/.",
+      "repository" : "This view covers 14 selected files in Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. The top level includes api/, db/ and web/.",
       "architecture" : "web declares a dependency on api (compose.yaml:7). api declares a dependency on db (compose.yaml:15). app.py appears to use cart.py (api/app.py:1). Compose defines services including web, db and api.",
       "documentation" : {
         "path" : "README.md",
@@ -1845,7 +1845,7 @@
       }
     },
     "summary" : {
-      "repository" : "The selected files include Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. Top-level folders in this selection include api/, db/ and web/.",
+      "repository" : "This view covers 15 selected files in Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. The top level includes api/, db/ and web/.",
       "architecture" : "web declares a dependency on api (compose.yaml:7). api declares a dependency on db (compose.yaml:15). app.py appears to use cart.py (api/app.py:1). Compose defines services including web, db and api.",
       "documentation" : {
         "path" : "README.md",
@@ -2848,7 +2848,7 @@
       }
     },
     "summary" : {
-      "repository" : "The selected files include Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. Top-level folders in this selection include api/, db/ and web/.",
+      "repository" : "This view covers 14 selected files in Python, TypeScript, JavaScript, Markdown and YAML. Project configuration points to PostgreSQL, Docker Compose, npm, React and TypeScript. The top level includes api/, db/ and web/.",
       "architecture" : "web declares a dependency on api (compose.yaml:7). api declares a dependency on db (compose.yaml:15). app.py appears to use cart.py (api/app.py:1). Compose defines services including web, db and api.",
       "documentation" : {
         "path" : "README.md",

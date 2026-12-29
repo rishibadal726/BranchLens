@@ -1,9 +1,14 @@
+import { SnapshotImpact } from '../components/Impact'
 import { ChangeSummary } from '../components/ChangeSummary'
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { ArrowLeft, ArrowUpRight, File, GitBranch } from 'lucide-react'
 import { BranchSelect, Filter } from '../components/Common'
 import {
   compare,
+  pullRequest,
+  recentPulls,
+  shaPattern,
+  sourceUrl,
   excludedPath,
   message,
   secret,
@@ -113,6 +118,8 @@ function History({ result, repo }: { result: Diff; repo: string }) {
   )
 }
 
+type Pull = Awaited<ReturnType<typeof pullRequest>>
+
 function Changes({
   live,
   result,
@@ -120,28 +127,65 @@ function Changes({
   head,
 }: {
   live: Live
-  result: Diff
+  result: Diff | Pull
   base: string
   head: string
 }) {
+  const pull = 'number' in result
   const files = result.files ?? []
-  const partial =
-    result.more || !result.files || files.length >= 300 || result.commits.length < result.total_commits
+  const partial = pull
+    ? result.partial
+    : result.more ||
+      !result.files ||
+      files.length >= 300 ||
+      result.commits.length < result.total_commits
   const evidence = useMemo(() => files.map((f) => ({ ...f, patch: safePatch(f) })), [result])
   const missing = evidence.filter((f) => !f.patch).length
   const sum = (key: 'additions' | 'deletions') => files.reduce((n, f) => n + f[key], 0)
   return (
     <>
-      <p>
-        GitHub comparison · {short(base)} … {short(head)}. Changes are measured from the common ancestor
-        to the comparison tip.
-      </p>
+      {pull ? (
+        <article className="pull">
+          <h2>
+            <a
+              className="reference"
+              target="_blank"
+              rel="noreferrer"
+              href={'https://github.com/' + live.preview.repo + '/pull/' + result.number}
+            >
+              #{result.number} {result.title} ↗
+            </a>
+          </h2>
+          <p>
+            {result.status} · {result.total} reported files · {short(base)} → {short(head)}
+          </p>
+          <details open>
+            <summary>Description</summary>
+            <p>{result.description || 'No description provided.'}</p>
+          </details>
+        </article>
+      ) : (
+        <p>
+          GitHub comparison · {short(base)} … {short(head)}. Changes are measured from the common
+          ancestor to the comparison tip.
+        </p>
+      )}
       {partial && (
         <p className="notice">
           Incomplete comparison. GitHub may omit files or commits. Totals cover the returned files only.
         </p>
       )}
-      <History repo={live.preview.repo} result={result} />
+      {!pull && <History repo={live.preview.repo} result={result} />}
+      {base !== head && (
+        <SnapshotImpact
+          key={base + head}
+          live={live}
+          base={base}
+          head={head}
+          files={files}
+          pull={pull}
+        />
+      )}
       {files.length > 0 && (
         <ChangeSummary
           comparison={base + '...' + head}
@@ -170,7 +214,9 @@ function Changes({
             <details className="change" key={file.filename}>
               <summary>
                 <File />
-                <code>{file.filename}</code>
+                <span>
+                  <small className="status-label">{file.status}</small> <code>{file.filename}</code>
+                </span>
                 <b className="add">+{file.additions}</b>
                 <b className="remove">−{file.deletions}</b>
               </summary>
@@ -178,6 +224,31 @@ function Changes({
                 {file.status}
                 {file.previous_filename && ' from ' + file.previous_filename}
               </p>
+              {!excludedPath(file.filename) &&
+                (file.status !== 'removed' || pull || result.merge_base_commit) && (
+                  <a
+                    className="reference"
+                    target="_blank"
+                    rel="noreferrer"
+                    href={sourceUrl(
+                      {
+                        repo: live.preview.repo,
+                        commit: {
+                          ...live.preview.commit,
+                          sha:
+                            file.status === 'removed'
+                              ? pull
+                                ? base
+                                : result.merge_base_commit.sha
+                              : head,
+                        },
+                      },
+                      { path: file.filename, line: 0 },
+                    )}
+                  >
+                    View {file.status === 'removed' ? 'previous ' : ' '}source on GitHub ↗
+                  </a>
+                )}
               {file.patch ? (
                 <pre tabIndex={0}>
                   {file.patch.split('\n').map((line, i) => (
@@ -195,6 +266,92 @@ function Changes({
             </details>
           ))}
         </>
+      )}
+    </>
+  )
+}
+
+function PullRequests({ live }: { live: Live }) {
+  const [number, setNumber] = useState('')
+  const [list, setList] = useState<Awaited<ReturnType<typeof recentPulls>>>()
+  const [pull, setPull] = useState<Pull>()
+  const [error, setError] = useState('')
+  const [loading, busy] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
+  async function load(id?: string) {
+    setError('')
+    if (id !== undefined && !/^[1-9][0-9]{0,9}$/.test(id)) {
+      setError('Enter a positive pull request number.')
+      return
+    }
+    const controller = new AbortController()
+    pending.current = controller
+    busy(true)
+    try {
+      if (id === undefined) setList(await recentPulls(live.preview.repo, controller.signal))
+      else {
+        setPull(undefined)
+        setNumber(id)
+        setPull(await pullRequest(live.preview.repo, Number(id), controller.signal))
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setError(message(e))
+    } finally {
+      busy(false)
+    }
+  }
+  return (
+    <>
+      <form
+        className="lookup"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!loading) void load(number.trim())
+        }}
+      >
+        <label>
+          Pull request number
+          <input
+            required
+            inputMode="numeric"
+            placeholder="e.g. 42"
+            value={number}
+            onChange={(e) => setNumber(e.target.value)}
+            disabled={loading}
+            maxLength={10}
+          />
+        </label>
+        <button className="primary" disabled={loading}>
+          Open pull request
+        </button>
+        <button
+          className="proof"
+          type="button"
+          disabled={loading}
+          onClick={() => (list ? setList(undefined) : load())}
+        >
+          {list ? 'Hide recent' : 'Browse recent'}
+        </button>
+      </form>
+      {loading && <p role="status">Reading pull requests…</p>}
+      {error && <p role="alert">{error}</p>}
+      {list && !list.length && <p role="status">No public pull requests found.</p>}
+      {list?.map((row) => (
+        <button
+          key={row.number}
+          className="proof"
+          disabled={loading}
+          onClick={() => {
+            setList(undefined)
+            void load(String(row.number))
+          }}
+        >
+          #{row.number} {row.title}
+        </button>
+      ))}
+      {pull && (
+        <Changes key={pull.number} live={live} result={pull} base={pull.base} head={pull.head} />
       )}
     </>
   )
@@ -220,9 +377,15 @@ export function LiveBranches({
   const [loading, setLoading] = useState(false)
   const filtered = names.filter((n) => n.toLowerCase().includes(query.trim().toLowerCase()))
   const sha = (name: string) => branches.find((b) => b.name === name)!.commit.sha
-  const a = sha(base),
-    b = sha(head)
+  const [mode, setMode] = useState('Branches')
+  const [left, setLeft] = useState(p.commit.sha)
+  const [right, setRight] = useState(sha(head))
+  const commits = mode === 'Commits'
+  const a = commits ? left.trim().toLowerCase() : sha(base),
+    b = commits ? right.trim().toLowerCase() : sha(head)
+  const valid = shaPattern.test(a) && shaPattern.test(b)
   function change(left: string, right: string) {
+    setMode('Branches')
     setHead(right)
     setBase(left)
     setRequested(0)
@@ -231,6 +394,7 @@ export function LiveBranches({
     setLoading(false)
   }
   useEffect(() => {
+    if (mode === 'Pull requests' || !valid) return
     const key = a + '...' + b
     const cached = recent.get(live)
     if (!requested) {
@@ -255,7 +419,7 @@ export function LiveBranches({
         if (!signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [requested, p.repo, a, b, live])
+  }, [requested, p.repo, a, b, live, mode, valid])
   return (
     <div className="columns branches">
       <aside className="sidebar">
@@ -278,27 +442,84 @@ export function LiveBranches({
         {more && <p>Partial branch list. Use Load more branches above.</p>}
       </aside>
       <section className="comparison">
-        <h1>Compare branches</h1>
-        <div className="selectors">
-          <BranchSelect label="Base" names={names} value={base} set={(v) => change(v, head)} />
-          <button aria-label="Swap branches" onClick={() => change(head, base)}>
-            <ArrowLeft />
-          </button>
-          <BranchSelect label="Compare" names={names} value={head} set={(v) => change(base, v)} />
+        <h1>
+          {mode === 'Branches' ? 'Compare branches' : commits ? 'Compare commits' : 'Pull requests'}
+        </h1>
+        <div className="segment modes">
+          {['Branches', 'Commits', 'Pull requests'].map((name) => (
+            <button
+              key={name}
+              aria-pressed={mode === name}
+              onClick={() => {
+                if (mode !== name) {
+                  change(base, head)
+                  setMode(name)
+                }
+              }}
+            >
+              {name}
+            </button>
+          ))}
         </div>
-        {a === b ? (
-          <p>
-            {names.length === 1
-              ? 'Only one branch is currently available.'
-              : 'Both selections point to the same commit. No changes.'}
-          </p>
+        {mode === 'Pull requests' ? (
+          <PullRequests live={live} />
         ) : (
-          <button className="primary" disabled={loading} onClick={() => setRequested((r) => r + 1)}>
-            {loading ? 'Comparing…' : diff ? 'Refresh comparison' : 'Compare revisions'}
-          </button>
+          <>
+            {commits ? (
+              <div className="lookup">
+                <label>
+                  Base commit
+                  <input
+                    value={left}
+                    onChange={(e) => {
+                      setLeft(e.target.value)
+                      setDiff(undefined)
+                      setRequested(0)
+                      setError('')
+                      setLoading(false)
+                    }}
+                  />
+                </label>
+                <label>
+                  Comparison commit
+                  <input
+                    value={right}
+                    onChange={(e) => {
+                      setRight(e.target.value)
+                      setDiff(undefined)
+                      setRequested(0)
+                      setError('')
+                      setLoading(false)
+                    }}
+                  />
+                </label>
+              </div>
+            ) : (
+              <div className="selectors">
+                <BranchSelect label="Base" names={names} value={base} set={(v) => change(v, head)} />
+                <button aria-label="Swap branches" onClick={() => change(head, base)}>
+                  <ArrowLeft />
+                </button>
+                <BranchSelect label="Compare" names={names} value={head} set={(v) => change(base, v)} />
+              </div>
+            )}
+            {!valid ? (
+              <p role="status">Paste both complete 40-character commit IDs from GitHub.</p>
+            ) : a === b ? (
+              <p>
+                {!commits && names.length === 1
+                  ? 'Only one branch is currently available.'
+                  : 'Both selections point to the same commit. No changes.'}
+              </p>
+            ) : (
+              <button className="primary" disabled={loading} onClick={() => setRequested((r) => r + 1)}>
+                {loading ? 'Comparing…' : diff ? 'Refresh comparison' : 'Compare revisions'}
+              </button>
+            )}
+            {error && <p role="alert">{error}</p>}
+            {diff && <Changes key={a + b} live={live} result={diff} base={a} head={b} />}
+          </>
         )}
-        {error && <p role="alert">{error}</p>}
-        {diff && <Changes key={a + b} live={live} result={diff} base={a} head={b} />}
       </section>
     </div>
   )

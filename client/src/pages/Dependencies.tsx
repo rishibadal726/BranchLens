@@ -1,5 +1,6 @@
 import { ItemAnalysis } from '../components/Analysis'
-import { useState } from 'react'
+import { Heatmap } from '../components/Heatmap'
+import { useMemo, useState } from 'react'
 import { FileCode, Repeat2 } from 'lucide-react'
 import { Graph } from '../components/Graph'
 import { Filter } from '../components/Common'
@@ -7,18 +8,23 @@ import { routeTo, type Direction } from '../types/snapshot'
 import type { ViewProps } from './Workspace'
 
 export function Dependencies({ data, show, live = false }: ViewProps & { live?: boolean }) {
-  const components = data.graph.nodes.filter((n) => ['MODULE', 'CLASS', 'SERVICE'].includes(n.kind))
-  const paths = new Set(components.map((n) => n.path))
-  const modules = live
-    ? [
-        ...components.sort(
-          (a, b) =>
-            Object.keys(data.routes[b.id].uses).length - Object.keys(data.routes[a.id].uses).length,
-        ),
-        ...data.graph.nodes.filter((n) => n.kind === 'FILE' && !paths.has(n.path)),
-      ]
-    : components.filter((n) => n.kind === 'MODULE')
-  const lookup = (id: string) => modules.find((m) => m.id === id)!
+  const [heat, setHeat] = useState(false)
+  const { modules, byId, cycles } = useMemo(() => {
+    const components = data.graph.nodes.filter((n) => ['MODULE', 'CLASS', 'SERVICE'].includes(n.kind))
+    const paths = new Set(components.map((n) => n.path))
+    const modules = live
+      ? [
+          ...components.sort(
+            (a, b) =>
+              Object.keys(data.routes[b.id].uses).length - Object.keys(data.routes[a.id].uses).length,
+          ),
+          ...data.graph.nodes.filter((n) => n.kind === 'FILE' && !paths.has(n.path)),
+        ]
+      : components.filter((n) => n.kind === 'MODULE')
+    const cycles = new Map(data.cycles.flatMap((group) => group.map((id) => [id, group] as const)))
+    return { modules, byId: new Map(modules.map((n) => [n.id, n])), cycles }
+  }, [data, live])
+  const lookup = (id: string) => byId.get(id)!
   const [root, setRoot] = useState(modules[0].id)
   const [selected, setSelected] = useState(root)
   const [direction, setDirection] = useState<Direction>('uses')
@@ -27,7 +33,7 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
   const reverse = direction === 'usedBy'
   const visits = data.routes[root][direction]
   const depth = (id: string) => visits[id]?.distance ?? 0
-  const cycle = (id: string) => data.cycles.find((group) => group.includes(id))
+  const cycle = (id: string) => cycles.get(id)
   const reachable = Object.keys(visits).filter((id) => !direct || depth(id) <= 1)
   const shown = new Set<string>(routeTo(visits, selected))
   for (const id of reachable) {
@@ -110,6 +116,23 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
               />{' '}
               Direct only
             </label>
+            <button className="reference" onClick={() => setHeat(true)}>
+              Heatmap
+            </button>
+            {heat && (
+              <Heatmap
+                data={data}
+                close={() => setHeat(false)}
+                pick={(path) => {
+                  setHeat(false)
+                  const match = modules.find((n) => n.path === path)
+                  if (match) {
+                    setQuery('')
+                    focus(match.id)
+                  } else show({ path, line: 1 })
+                }}
+              />
+            )}
           </div>
           <p role="status">
             {cards.length === 1

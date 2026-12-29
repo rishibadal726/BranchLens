@@ -64,5 +64,39 @@ def run():
     print('Capacity, cycle, body size, invalid input, shared quota and recovery checks passed')
 
 
+def check_systems():
+    """Repeat the restricted-worker API fixture after the shared quota resets."""
+    files = []
+
+    def add(path, text):
+        files.append(dict(path=path, text=text, mode='100644'))
+
+    add('go.mod', 'module shop')
+    add('Cargo.toml', '[package]\nname="shop"')
+    add('main.go', 'package main\nimport "shop/p0"')
+    add('src/lib.rs', 'pub mod cart;')
+    add('src/cart.rs', 'pub fn total() {}')
+    for i in range(123):
+        dependency = '' if i == 122 else f'import "shop/p{i+1}"\n'
+        add(f'p{i}/price.go', 'package price\n' + dependency + '//' + 'x' * 16000)
+    data = json.dumps(dict(repository='test/project', revision='a'*40, files=files)).encode()
+    start = time.monotonic()
+    status, response = request(data=data)
+    print('Go and Rust', status, 'seconds', round(time.monotonic()-start, 2), 'bytes', len(response))
+    assert status == 200, 'Wait a minute after the quota test before running --systems' if status == 429 else status
+    result = json.loads(response)
+    assert len(result['graph']['coverage']) == 128 and not result['partial']
+    assert result['routes']['module:main.go']['uses']['module:p122/price.go']['distance'] == 123
+    assert result['routes']['module:src/lib.rs']['uses']['module:src/cart.rs']['distance'] == 1
+    print('128-file Go and Rust fixture passed')
+
+
 if __name__ == '__main__':
-    run()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--systems', action='store_true', help='Check Go and Rust on a ready instance')
+    if parser.parse_args().systems:
+        check_systems()
+    else:
+        run()

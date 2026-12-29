@@ -1,3 +1,4 @@
+import { Impact } from '../components/Impact'
 import { ChangeSummary } from '../components/ChangeSummary'
 import { useState, useMemo } from 'react'
 import { ArrowLeft, File, GitBranch } from 'lucide-react'
@@ -143,6 +144,17 @@ export function Branches({ examples, branch }: { examples: Record<string, Exampl
             revision={'the ' + base + ' snapshot'}
             files={changes}
           />
+        )}
+        {!!files.length && (
+          <details className="snapshot-box">
+            <summary>Snapshot impact</summary>
+            <Impact
+              key={base + compare}
+              left={examples[base]}
+              right={examples[compare]}
+              changed={new Set(files.map((f) => f.path))}
+            />
+          </details>
         )}
         <div className="totals" aria-live="polite">
           <h2>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { File, Folder, FolderOpen } from 'lucide-react'
 import { Filter } from './Common'
 import type { Live } from '../api/github'
@@ -17,10 +17,11 @@ export function SnapshotTree({
   const [query, search] = useState('')
   const [open, setOpen] = useState<string[]>([])
   const [limit, setLimit] = useState(100)
-  const needle = query.trim().toLowerCase()
+  const needle = useDeferredValue(query.trim().toLowerCase())
   const paths = live.preview.eligible
   const indexed = useMemo(() => new Map(live.data.graph.nodes.map((n) => [n.id, n])), [live])
   const rows = useMemo(() => {
+    const expanded = new Set(open)
     const entries = new Map<string, Item>()
     for (const { path } of paths) {
       if (needle && !path.toLowerCase().includes(needle)) continue
@@ -30,18 +31,19 @@ export function SnapshotTree({
         const dir = i < segments.length - 1
         prefix += name + (dir ? '/' : '')
         const id = dir ? prefix : 'file:' + prefix
-        entries.set(
-          id,
-          indexed.get(id) ?? {
+        if (!entries.has(id))
+          entries.set(
             id,
-            path: prefix,
-            kind: dir ? 'FOLDER' : 'FILE',
-            name,
-            line: 0,
-            language: '',
-          },
-        )
-        if (dir && !needle && !open.includes(prefix)) break
+            indexed.get(id) ?? {
+              id,
+              path: prefix,
+              kind: dir ? 'FOLDER' : 'FILE',
+              name,
+              line: 0,
+              language: '',
+            },
+          )
+        if (dir && !needle && !expanded.has(prefix)) break
       }
     }
     return [...entries.values()].sort((a, b) => a.path.localeCompare(b.path))

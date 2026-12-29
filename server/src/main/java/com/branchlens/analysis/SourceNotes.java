@@ -8,7 +8,7 @@ import static com.branchlens.analysis.RepositoryGraph.*;
 /** Line-based hints supplement the parser graph. They never create graph nodes or links. */
 record SourceNotes(List<Symbol> symbols, Ref note, boolean documentation, String behavior) {
     private static final Pattern DECLARATION = Pattern.compile(
-            "^(?:(?:export|default|public|private|protected|final|async|abstract|static|declare)\\s+)*"
+            "^(?:(?:export|default|pub|public|private|protected|final|async|abstract|static|declare)\\s+)*"
             + "(?:class|interface|record|enum|function|def|type|const|let|fn|func)\\s+([\\p{L}_$][\\p{L}\\p{N}_$]{0,79})\\b");
     private static final Pattern JAVA_METHOD = Pattern.compile(
             "^(?:(?:public|private|protected|static|final|abstract|synchronized)\\s+)+[\\w.$<>\\[\\],?]+\\s+(\\w{1,80})\\s*\\(");
