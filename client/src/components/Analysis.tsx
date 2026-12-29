@@ -15,10 +15,28 @@ const reasons: Record<string, string> = {
   quota: 'Gemini reached its request limit. Try again later.',
   timeout: 'Gemini took too long to respond.',
   busy: 'Another explanation is in progress.',
-  unavailable: 'Gemini is unavailable.',
+  unavailable: 'Gemini is temporarily unavailable.',
+  visitor: 'Your AI explanation limit has been reached.',
+  daily: 'Today’s AI allowance has been reached. Please try again tomorrow.',
+  insufficient: 'There is too little evidence for an AI explanation.',
 }
 
 type Props = { data: Example; identity: string; evidence: Evidence; children: ReactNode }
+
+// Only the server knows whether public quota tracking and Gemini are available.
+let availability: Promise<boolean> | undefined
+function useExplanations() {
+  const hosted = import.meta.env.VITE_HOSTED === 'true'
+  const [enabled, setEnabled] = useState(!hosted)
+  useEffect(() => {
+    if (!hosted) return
+    availability ??= fetch('/api/features', {
+      credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(5000),
+    }).then(async (r) => r.ok && (await r.json()).gemini === true).catch(() => false)
+    void availability.then(setEnabled)
+  }, [hosted])
+  return enabled
+}
 
 export function Analysis(props: Props) {
   return <Explanation key={props.identity} {...props} />
@@ -30,7 +48,7 @@ function Explanation({ data, identity, evidence, children }: Props) {
   const [saved] = useState(() => savedExplanation(data, identity))
   const [text, setText] = useState(saved.text)
   const [local, setLocal] = useState(saved.local)
-  const enough = import.meta.env.VITE_HOSTED !== 'true' && evidence.facts.some((f) => !['LANGUAGE', 'LIMITED', 'CONTAINS'].includes(f))
+  const enough = useExplanations() && evidence.facts.some((f) => !['LANGUAGE', 'LIMITED', 'CONTAINS'].includes(f))
   async function request() {
     setConfirm(false)
     setStatus('loading')
@@ -56,8 +74,8 @@ function Explanation({ data, identity, evidence, children }: Props) {
               {local ? 'Show Gemini explanation' : 'Show local analysis'}
             </button>
           ) : (
-            <button disabled={status === 'loading'} onClick={() => setConfirm(true)}>
-              {status === 'loading' ? 'Generating…' : 'Explain with Gemini'}
+            <button aria-live="polite" disabled={status === 'loading'} onClick={() => setConfirm(true)}>
+              {status === 'loading' ? 'Generating explanation…' : 'Explain with Gemini'}
             </button>
           )}
         </div>
@@ -69,10 +87,10 @@ function Explanation({ data, identity, evidence, children }: Props) {
         <Modal title="Explain with Gemini?" close={() => setConfirm(false)}>
           <p>
             Google receives only predefined facts about this selection, such as its type, dependency
-            roles and detected operations. Names, source code, comments and patches stay local.
+            roles and detected operations. Names, source code, comments and patches aren’t sent to Google.
           </p>
           <p>
-            Google may use free-tier inputs and outputs to improve its products. Gemini can make
+            Google may review free-tier inputs and outputs and use them to improve its products. Gemini can make
             mistakes. Check the linked evidence.
           </p>
           <div className="dialog-options">

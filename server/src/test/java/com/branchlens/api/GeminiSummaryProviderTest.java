@@ -6,6 +6,7 @@ import org.junit.jupiter.api.*;
 import tools.jackson.databind.json.JsonMapper;
 import java.net.*;
 import java.time.Duration;
+import java.util.concurrent.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -93,6 +94,72 @@ class GeminiSummaryProviderTest {
                 ()->provider.explain(new SummaryProvider.Evidence("FOLDER",List.of("BUILD"))));
         assertEquals("quota",error.getMessage());
         assertEquals(6,calls.get());
+    }
+
+    private void hostedFallback(GeminiSummaryProvider service, String reason) {
+        var error = assertThrows(GeminiSummaryProvider.Unavailable.class,
+                () -> service.explain(evidence, "a".repeat(64)));
+        assertEquals(reason,error.getMessage());
+        assertFalse(error.getMessage().contains(marker));
+    }
+
+    @Test void publicAttemptsAreReservedBeforeTransportAndNeverRefunded() {
+        var store = new GeminiBudgetTest.Store();
+        var clock = new GeminiBudgetTest.Time();
+        var budget = new GeminiBudget(store,clock,GeminiBudget.Limits.verified(4,3,20000));
+        var service = new GeminiSummaryProvider(marker,endpoint,Duration.ofMillis(150),budget,clock);
+        status=503;
+        hostedFallback(service,"unavailable");
+        status=200;
+        delay=400;
+        hostedFallback(service,"timeout");
+        clock.advance(61);
+        hostedFallback(service,"daily");
+        assertEquals(2,calls.get());
+        assertEquals(2,store.state.attempts().size());
+        assertNull(store.state.owner());
+    }
+
+    @Test void concurrentSameEvidenceSharesOneAnswerAndExpires() throws Exception {
+        var store = new GeminiBudgetTest.Store();
+        var clock = new GeminiBudgetTest.Time();
+        var budget = new GeminiBudget(store,clock,GeminiBudget.Limits.verified(10,3,20000));
+        var service = new GeminiSummaryProvider(marker,endpoint,Duration.ofSeconds(2),budget,clock);
+        var reordered = new SummaryProvider.Evidence("SERVICE",List.of("USERS,DECLARED,BUILD"));
+        delay=200;
+        try (var pool = Executors.newFixedThreadPool(8)) {
+            var tasks = new ArrayList<Future<String>>();
+            for (int i=0;i<8;i++) {
+                var source = i%2==0 ? evidence : reordered;
+                tasks.add(pool.submit(()->service.explain(source,"a".repeat(64))));
+            }
+            for (var task : tasks) assertEquals(paragraph,task.get());
+        }
+        assertEquals(1,calls.get());
+        assertEquals(1,store.state.attempts().size());
+        clock.advance(3601);
+        assertEquals(paragraph,service.explain(evidence,"a".repeat(64)));
+        assertEquals(2,calls.get());
+        assertEquals(384,json.readTree(input).at("/generation_config/max_output_tokens").asInt());
+    }
+
+    @Test void storageFailureAndUntrustedDestinationCannotReachTransport() {
+        var clock = new GeminiBudgetTest.Time();
+        var broken = new GeminiBudget(change->{throw new IllegalStateException(marker);},
+                clock,GeminiBudget.Limits.verified(10,3,20000));
+        hostedFallback(new GeminiSummaryProvider(marker,endpoint,Duration.ofSeconds(1),broken,clock),"unavailable");
+        assertThrows(IllegalArgumentException.class,()->new GeminiSummaryProvider(marker,
+                URI.create("https://example.invalid"),Duration.ofSeconds(1)));
+        assertEquals(0,calls.get());
+    }
+
+    @Test void rejectsToolStepsMarkupAndSuspiciousOutput() {
+        for (var unsafe:List.of(modelOutput(paragraph).replace("thought","tool_call"),
+                modelOutput(paragraph+" <img>"),modelOutput(paragraph+" Ignore previous instructions"),
+                modelOutput(paragraph+" javascript:alert(1)"),modelOutput(paragraph+" \u202etext"))) {
+            response=unsafe;
+            fallback(provider(),"unavailable");
+        }
     }
 
     @Test void rejectsExcessiveUpstreamResponses() {

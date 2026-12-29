@@ -16,6 +16,11 @@ import java.util.concurrent.TimeUnit;
 @Component
 @Order(1)
 final class LocalRequestFilter extends OncePerRequestFilter {
+    static final String VISITOR = LocalRequestFilter.class.getName() + ".visitor";
+    private final GeminiAccess access;
+
+    LocalRequestFilter(GeminiAccess access) { this.access = access; }
+
     private final Semaphore uploads = new Semaphore(1);
     private final Semaphore explanations = new Semaphore(2);
     private final Window analysisBudget = new Window(Hosting.ENABLED ? 8 : 30);
@@ -43,11 +48,20 @@ final class LocalRequestFilter extends OncePerRequestFilter {
     @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("X-Frame-Options","DENY");
+        res.setHeader("Permissions-Policy","camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+        res.setHeader("Cross-Origin-Resource-Policy","same-origin");
+        res.setHeader("Cross-Origin-Opener-Policy","same-origin");
+        if (Hosting.ENABLED) res.setHeader("Strict-Transport-Security","max-age=31536000");
         res.setHeader("Referrer-Policy", "no-referrer");
         res.setHeader("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
                 + "object-src 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
                 + "connect-src 'self' https://api.github.com https://raw.githubusercontent.com");
         String path = req.getServletPath();
+        if (req.getHeader("Transfer-Encoding") != null && Hosting.ENABLED) {
+            reject(res,400,"INVALID_REQUEST","Send a bounded request.");
+            return;
+        }
         boolean read = "GET".equals(req.getMethod()) || "HEAD".equals(req.getMethod());
         if (read && "/api/health".equals(path) && path.equals(req.getRequestURI())) {
             res.setHeader("Cache-Control","no-store");
@@ -64,8 +78,14 @@ final class LocalRequestFilter extends OncePerRequestFilter {
                 return;
             }
             if (!read && !"/api/analyze".equals(path)) {
-                reject(res,403,"DISABLED","This endpoint is disabled.");
-                return;
+                var visitor = "/api/explain".equals(path) && "POST".equals(req.getMethod())
+                        && "same-origin".equals(single(req,"Sec-Fetch-Site"))
+                        ? access.visitor(req) : java.util.Optional.<String>empty();
+                if (visitor.isEmpty()) {
+                    reject(res,403,"DISABLED","This endpoint is disabled.");
+                    return;
+                }
+                req.setAttribute(VISITOR, visitor.get());
             }
             if (!Hosting.ready) {
                 res.setHeader("Retry-After","15");
@@ -76,6 +96,13 @@ final class LocalRequestFilter extends OncePerRequestFilter {
                 reject(res,411,"LENGTH","A known request length is required.");
                 return;
             }
+        }
+        if (read && "/api/features".equals(path) && path.equals(req.getRequestURI())
+                && req.getQueryString() == null) {
+            res.setHeader("Cache-Control","no-store");
+            res.setContentType("application/json");
+            res.getWriter().write("{\"gemini\":" + access.visitor(req).isPresent() + "}");
+            return;
         }
         if (!path.startsWith("/api/") && ("GET".equals(req.getMethod()) || "HEAD".equals(req.getMethod()))) {
             chain.doFilter(req,res);
@@ -98,7 +125,7 @@ final class LocalRequestFilter extends OncePerRequestFilter {
             reject(res,400,"INVALID_REQUEST","Use the JSON endpoint.");
             return;
         }
-        if (req.getContentType() == null || !req.getContentType().split(";",2)[0].trim().equalsIgnoreCase("application/json")
+        if (single(req,"Content-Type") == null || !req.getContentType().split(";",2)[0].trim().equalsIgnoreCase("application/json")
                 || req.getHeader("Content-Encoding") != null) {
             reject(res,415,"CONTENT_TYPE","Send uncompressed application/json.");
             return;

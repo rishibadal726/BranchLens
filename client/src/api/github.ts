@@ -214,7 +214,7 @@ function checkQuota(response: Response) {
 const generated =
   /^(?:\.git|\.hg|\.svn|node_modules|target|dist|build|out|\.venv|venv|vendor|__pycache__|\.next|generated|coverage|\.gradle|\.idea|\.ssh|\.aws|\.gnupg|bower_components|\.cache|__generated__|deps|third_party|\.tox|\.nuxt|\.output|\.yarn|\.pnpm-store|\.mypy_cache|site-packages|\.terraform|\.kube|\.docker|\.config|\.secrets|\.credentials|obj|pods|\.pnpm|\.turbo|\.parcel-cache|\.pytest_cache|htmlcov|deriveddata|\.mvn-cache)$/i
 const sensitive =
-  /^(?:\.env(?:\..*)?|.*\.env|.*[._-](?:secrets?|credentials?|passwords?|tokens?)(?:[._-].*)?|.*\.tfstate(?:\..*)?|\.envrc|\.authinfo|\.htpasswd|\.npmrc|\.pypirc|\.netrc|\.git-credentials|id_(?:rsa|dsa|ecdsa|ed25519).*|(?:secrets?|credentials?|passwords?|tokens?|service.account)(?:[._-].*)?|.*firebase-adminsdk.*\.json|.*service[-_]?account.*\.json|\.htaccess|\.yarnrc.*|.*\.(?:kdbx|gpg|p8|p7b|cer|mobileprovision|pem|key|p12|pfx|jks|der|keystore|crt))$/i
+  /^(?:.*\.env\..*|\.env(?:\..*)?|.*\.env|.*[._-](?:secrets?|credentials?|passwords?|tokens?)(?:[._-].*)?|.*\.tfstate(?:\..*)?|\.envrc|\.authinfo|\.htpasswd|\.npmrc|\.pypirc|\.netrc|\.git-credentials|id_(?:rsa|dsa|ecdsa|ed25519).*|(?:secrets?|credentials?|passwords?|tokens?|service.account)(?:[._-].*)?|.*firebase-adminsdk.*\.json|.*service[-_]?account.*\.json|\.htaccess|\.yarnrc.*|.*\.(?:kdbx|gpg|p8|p7b|cer|mobileprovision|pem|key|p12|pfx|jks|der|keystore|crt))$/i
 const binary =
   /\.(?:dmg|iso|parquet|npz|npy|pt|onnx|safetensors|7z|rar|tar|zst|bmp|tiff?|avif|flac|avi|mkv|webm|o|a|whl|pyz|apk|zip|gz|tgz|xz|bz2|jar|class|war|exe|bin|dll|so|dylib|wasm|pyc|woff2?|ttf|eot|otf|png|jpe?g|gif|webp|ico|pdf|mp[34]|mov|wav|sqlite|db|map)$/i
 export function excludedPath(path: string) {
@@ -422,7 +422,7 @@ export function defaultFiles(files: Entry[]) {
 }
 
 export const secret =
-  /-----BEGIN [ A-Z0-9]*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{30,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{35}|sk-(?:proj-|ant-)?[\w-]{24,}|xox[baprs]-[\w-]{12,}|bearer[ \t]+[\w.-]{16,}|[a-z]{2,12}:\/\/[^\s/:@]{1,80}:[^\s/@]{1,128}@|\b(?:[a-z0-9_-]{1,40}[_-])?(?:api[_-]?key|access[_-]?token|password|client[_-]?secret|private[_-]?key)\b["']?[ \t]{0,16}[:=][ \t]{0,16}["']?[\w+./=-]{8,}/i
+  /AQ\.[\w-]{20,}|-----BEGIN [ A-Z0-9]*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{30,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{35}|sk-(?:proj-|ant-)?[\w-]{24,}|xox[baprs]-[\w-]{12,}|bearer[ \t]+[\w.-]{16,}|[a-z]{2,12}:\/\/[^\s/:@]{1,80}:[^\s/@]{1,128}@|\b(?:[a-z0-9_-]{1,40}[_-])?(?:api[_-]?key|access[_-]?token|password|client[_-]?secret|private[_-]?key)\b["']?[ \t]{0,16}[:=][ \t]{0,16}["']?[\w+./=-]{8,}/i
 async function blobText(repo: string, entry: Entry, signal: AbortSignal) {
   const { value } = await github<{ encoding: string; content: string; sha: string; size: number }>(
     repo,

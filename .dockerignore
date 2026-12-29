@@ -17,6 +17,12 @@
 !server/src/main/java/**/*.java
 !server/src/main/resources/application.properties
 **/.env*
+**/*.env*
+**/*.keystore
+**/*.pfx
+**/.netrc
+**/.npmrc
+**/.git-credentials
 **/.git
 **/node_modules
 **/target

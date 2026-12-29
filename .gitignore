@@ -13,6 +13,15 @@ coverage/
 *.iml
 .env
 .env.*
+*.env
+*.env.*
+*.pfx
+*.keystore
+.netrc
+.pypirc
+.git-credentials
+*.credentials.json
+*.secret.json
 *.pem
 *.key
 *.p12

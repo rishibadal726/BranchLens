@@ -124,16 +124,26 @@ export function itemEvidence(data: Example, item: Item): Evidence {
 
 type Result = { status: string; text: string }
 // Each immutable Example belongs to a single revision and selection, including the three demo snapshots.
-type Entry = { request: Promise<Result>; text?: string; local: boolean }
+type Entry = { expires: number; request: Promise<Result>; text?: string; local: boolean }
 const cache = new WeakMap<Example, Map<string, Entry>>()
 
+function current(data: Example, id: string) {
+  const entries = cache.get(data)
+  const entry = entries?.get(id)
+  if (entry && entry.expires <= Date.now()) {
+    entries?.delete(id)
+    return undefined
+  }
+  return entry
+}
+
 export function savedExplanation(data: Example, id: string) {
-  const entry = cache.get(data)?.get(id)
+  const entry = current(data, id)
   return { text: entry?.text ?? '', local: entry?.local ?? true }
 }
 
 export function preferLocal(data: Example, id: string, local: boolean) {
-  const entry = cache.get(data)?.get(id)
+  const entry = current(data, id)
   if (entry) entry.local = local
 }
 
@@ -143,9 +153,10 @@ export function explanation(data: Example, id: string, evidence: Evidence) {
     entries = new Map()
     cache.set(data, entries)
   }
-  const hit = entries.get(id)
+  const hit = current(data, id)
   if (hit) return hit.request
   const entry: Entry = {
+    expires: Date.now() + 60 * 60 * 1000,
     local: true,
     request: generate(evidence).then((result) => {
       if (result.status === 'gemini') {
@@ -165,7 +176,7 @@ async function generate({ kind, facts, slots }: Evidence): Promise<Result> {
     const response = await fetch('/api/explain', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, facts, consent: true }),
+      body: JSON.stringify({ kind, facts: [...new Set(facts)].slice(0, 16), consent: true }),
       redirect: 'error',
       cache: 'no-store',
       credentials: 'omit',
@@ -175,6 +186,8 @@ async function generate({ kind, facts, slots }: Evidence): Promise<Result> {
     if (!response.ok) throw new Error()
     const result = (await response.json()) as Result
     if (result.status !== 'gemini') return { status: result.status, text: '' }
+    if (typeof result.text !== 'string' || result.text.length > 1100 || /[<>\u0000-\u001f]/.test(result.text))
+      throw new Error()
     const text = result.text.replace(/\[([a-z]+)\]/g, (_, slot) => {
       if (!Object.hasOwn(slots, slot)) throw new Error()
       return slots[slot]

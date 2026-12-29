@@ -27,7 +27,7 @@ final class SnapshotValidator {
             ".nuxt", ".output", ".yarn", ".pnpm-store", ".mypy_cache", "site-packages", ".terraform",
             ".kube", ".docker", ".config", ".secrets", ".credentials", "obj", "pods", ".pnpm", ".turbo", ".parcel-cache", ".pytest_cache", "htmlcov", "deriveddata", ".mvn-cache");
     private static final Pattern BLOCKED = Pattern.compile(
-            "(?i)(\\.env(\\..*)?|.*\\.env|\\.npmrc|\\.pypirc|\\.netrc|\\.git-credentials|id_(rsa|dsa|ecdsa|ed25519).*"
+            "(?i)(.*\\.env\\..*|\\.env(\\..*)?|.*\\.env|\\.npmrc|\\.pypirc|\\.netrc|\\.git-credentials|id_(rsa|dsa|ecdsa|ed25519).*"
             + "|(secrets?|credentials?|passwords?|tokens?|service.account)([._-].*)?|.*\\.min\\.(js|css)|.*\\.generated\\..*"
             + "|.*[._-](?:secrets?|credentials?|passwords?|tokens?)(?:[._-].*)?|.*\\.tfstate(?:\\..*)?|\\.envrc|\\.authinfo|\\.htpasswd"
             + "|.*firebase-adminsdk.*\\.json|.*service[-_]?account.*\\.json|\\.ds_store|\\.htaccess|\\.yarnrc.*|.*\\.(kdbx|gpg|p8|p7b|cer|mobileprovision|dmg|iso|parquet|npz|npy|pt|onnx|safetensors|dylib|tsbuildinfo|bundle\\.js)|package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml|.*\\.g\\.(cs|dart)|.*\\.pb\\.go|.*\\.(7z|rar|tar|zst|bmp|tiff?|avif|flac|avi|mkv|webm|o|a|whl|pyz|apk)"
@@ -35,7 +35,7 @@ final class SnapshotValidator {
     private static final Pattern GENERATED = Pattern.compile(
             "(?i)@generated\\b|code generated\\b.*do not edit|auto[- ]generated.*do not edit");
     private static final Pattern SECRET = Pattern.compile(
-            "-----BEGIN [ A-Z0-9]*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{30,}|(?:AKIA|ASIA)[0-9A-Z]{16}"
+            "AQ\\.[\\w-]{20,}|-----BEGIN [ A-Z0-9]*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{30,}|(?:AKIA|ASIA)[0-9A-Z]{16}"
             + "|AIza[\\w-]{35}|sk-(?:proj-|ant-)?[\\w-]{24,}|xox[baprs]-[\\w-]{12,}"
             + "|(?i:bearer[ \\t]+[\\w.-]{16,}|[a-z]{2,12}://[^\\s/:@]{1,80}:[^\\s/@]{1,128}@"
             + "|\\b(?:[a-z0-9_-]{1,40}[_-])?(?:api[_-]?key|access[_-]?token|password|client[_-]?secret|private[_-]?key)\\b[\"']?[ \\t]{0,16}[:=][ \\t]{0,16}[\"']?[\\w+./=-]{8,})");

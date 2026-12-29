@@ -31,7 +31,15 @@ def run():
     else:
         raise RuntimeError('Service still locked. Check Docker logs.')
     assert request('/', None)[0] == 200
+    assert json.loads(request('/api/features', None)[1]) == {'gemini': False}
     assert request('/api/explain')[0] == 403
+    for header in ('X-Forwarded-For', 'X-Real-IP', 'CF-Connecting-IP', 'Forwarded', 'Cookie'):
+        status, error = request('/api/explain', b'{"consent":true,"kind":"FILE","facts":["USES"]}',
+                                {header: '192.0.2.12', 'Sec-Fetch-Site': 'same-origin'})
+        assert status == 403 and json.loads(error)['code'] == 'DISABLED'
+    assert request('/api/analyze', extra={'Sec-Fetch-Site': 'cross-site'})[0] == 403
+    assert request('/api/analyze', extra={'Content-Encoding': 'gzip'})[0] == 415
+    assert request('/api/analyze?source=bad')[0] == 400
     for header in ['Host', 'Origin', 'X-Forwarded-Proto']:
         assert request(extra={header: 'untrusted.invalid'})[0] == 403
     print('Health, homepage, Gemini lock and origin checks passed', flush=True)

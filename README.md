@@ -37,6 +37,10 @@ For development, use `./mvnw spring-boot:run` in `server/` with Java 21 selected
 
 ## Optional Gemini explanations
 
+**Public Gemini is off.** The [Render site](https://branchlens-9r3c.onrender.com/) includes the full analyzer, graph, evidence-based explanations, branch comparisons and offline example. Google [lists free text usage](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) for Gemini 3.5 Flash-Lite. The site's anonymous worldwide audience, unverified project quotas and lack of durable counters prevent public activation. No public key is required. Do not add a key to Render at this stage.
+
+### Local opt-in
+
 Start with **Explore example**. Select the API service and read **Analysis**. **View source code** opens its definition. Expand **Supporting evidence** where available to inspect comments and declarations by line. You can use these features without Gemini.
 
 To try Gemini, first confirm that your [Google AI Studio project](https://aistudio.google.com/apikey) is on the free tier with **no billing attached**. Google lists [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) with free-tier text input and output. [Billing depends on the project](https://aistudio.google.com/docs/billing). BranchLens cannot verify a key's billing status, so it requires a separate free-tier confirmation. Leave Gemini disabled if unsure.
@@ -45,7 +49,13 @@ For `./start`, keep the key in `GEMINI_API_KEY` and set `BRANCHLENS_GEMINI_FREE_
 
 Choose **Explain with Gemini** for an item with sufficient evidence. Review the disclosure, then choose **Generate explanation**. Google receives only predefined observations such as a declared dependency or a filtering operation. File names, source, patches and repository identifiers stay local. Google may use free-tier inputs and outputs to improve its products. Check generated statements against the source. **Show local analysis** restores the original explanation.
 
-The current workspace reuses successful answers for the same snapshot, selection and item. Quota, connection or model failures keep the local explanation visible. Gemini cannot change graph results or exports. See the [provider design and limits](docs/decisions.md#goal-32--optional-gemini-explanations).
+The browser reuses up to 256 successful answers per snapshot for an hour. The backend shares up to 128 validated templates for an hour. Matching in-flight requests share a single generation. Names are filled in by the browser. Quota, connection or model failures keep the local explanation visible. Gemini cannot change graph results or exports. See the [provider design and limits](docs/decisions.md#goal-32--optional-gemini-explanations).
+
+### Public safeguards and operations
+
+The current effective public allowance is **zero**. No real project quota has been verified. If approved later, the backend caps the daily budget at the smaller of 50 and half the verified daily requests, rounded down. The ceiling is five requests per visitor per Pacific day, two per visitor per rolling minute, three globally per rolling minute and one in progress. Lower request or token quotas reduce those limits. Failed attempts count.
+
+A key and flags alone cannot enable public access. See [security decisions](docs/decisions.md#goal-51--public-explanations) and [verification](docs/progress.md#goal-51--security-review) for the outstanding controls, monitoring and rollback. The public [feature status](https://branchlens-9r3c.onrender.com/api/features) contains only an availability flag.
 
 ## Explore a public repository
 
@@ -100,7 +110,7 @@ File structure, declared service dependencies and inferred code relationships ar
 
 ## Verification
 
-- In `server/`, `./mvnw clean verify` runs 51 tests, including all 49 from Goal 4. Gemini tests use a local HTTP stub. `./mvnw -q compile exec:java` runs the original checkout fixture demo.
+- In `server/`, `./mvnw clean verify` runs 62 tests, including all 51 from Goal 5. Gemini tests use a local HTTP stub. `./mvnw -q compile exec:java` runs the original checkout fixture demo.
 - In `client/`, `npm run build` checks TypeScript and builds Vite. Browser tests use Playwright Core with installed Google Chrome. `npm run test:ui` builds and checks the bundled workspace on temporary port 4178.
 - With the packaged application running on port 8183, run `npm run test:integration` in `client/` for repeatable GitHub simulations against the real backend. The demo and integration suites include axe checks. Run `npm run test:refinements` for desktop sizing, consent, mocked explanations, reuse and quota fallback. No Gemini key is needed. Run `npm run test:capacity` for 128-file selection, cross-batch dependencies, reuse, exclusions and quota tests. If the packaged server uses port 8184, prefix the full-stack test commands with `BRANCHLENS_PORT=8184`.
 - Optional `npm run test:github -- octocat/Hello-World` uses real public GitHub requests and sends that example's README to the local API. Omit the argument to run all five [public samples](client/tests/github-live.mjs). Their paths and branches can change.

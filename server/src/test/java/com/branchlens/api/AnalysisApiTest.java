@@ -120,6 +120,24 @@ class AnalysisApiTest {
                     payload.getBytes(java.nio.charset.StandardCharsets.UTF_8))).status);
     }
 
+    @Test void strictConsentAndExplanationInput() throws Exception {
+        String valid = "{\"kind\":\"FILE\",\"facts\":[\"USES\"],\"consent\":true}";
+        for (var payload : List.of(valid.replace("true","\"true\""),
+                valid.replace("\"USES\"","\"USES\",\"USES\""),valid.replace("\"FILE\"","{}"),
+                valid.replace("\"USES\"","[\"USES\"]"),valid.replace("\"USES\"","\"CHANGES\""),
+                valid.replace("true","true,\"consent\":true"),valid+"{}")) {
+            var req = HttpRequest.newBuilder(endpoint.resolve("/api/explain"))
+                    .header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
+            var reply = client.send(req,HttpResponse.BodyHandlers.ofString());
+            assertEquals(400,reply.statusCode());
+            assertEquals("DENY",reply.headers().firstValue("X-Frame-Options").orElseThrow());
+            assertTrue(reply.headers().firstValue("Access-Control-Allow-Origin").isEmpty());
+        }
+        for (var file : List.of(file("app.env.backup","text"),file("file","AQ." + "x".repeat(33))))
+            assertThrows(AnalysisException.class,()-> SnapshotValidator.parse(body(List.of(file)).getBytes()));
+    }
+
     @Test void restrictsOriginsAndForwardingBeforeProcessing() throws Exception {
         for (var endpointPath : List.of("/api/analyze","/api/explain")) {
             for (var header : List.of("Origin","X-Forwarded-For","Forwarded")) {
