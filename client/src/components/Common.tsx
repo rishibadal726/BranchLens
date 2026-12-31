@@ -19,10 +19,12 @@ export function Modal({
   title,
   close,
   children,
+  footer,
 }: {
   title: string
   close: () => void
   children: ReactNode
+  footer?: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
@@ -34,6 +36,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
+      className={footer ? 'framed' : undefined}
       aria-labelledby={id}
       onCancel={close}
       onClick={(e) => {
@@ -45,7 +48,16 @@ export function Modal({
           <X />
         </button>
         <h2 id={id}>{title}</h2>
-        {children}
+        {footer ? (
+          <>
+            <div className="dialog-body" tabIndex={0} role="region" aria-label={title}>
+              {children}
+            </div>
+            <footer>{footer}</footer>
+          </>
+        ) : (
+          children
+        )}
       </div>
     </dialog>
   )

@@ -7,7 +7,12 @@ import { Filter } from '../components/Common'
 import { routeTo, type Direction } from '../types/snapshot'
 import type { ViewProps } from './Workspace'
 
-export function Dependencies({ data, show, live = false }: ViewProps & { live?: boolean }) {
+export function Dependencies({
+  data,
+  show,
+  live = false,
+  partial = false,
+}: ViewProps & { live?: boolean; partial?: boolean }) {
   const [heat, setHeat] = useState(false)
   const { modules, byId, cycles } = useMemo(() => {
     const components = data.graph.nodes.filter((n) => ['MODULE', 'CLASS', 'SERVICE'].includes(n.kind))
@@ -56,6 +61,12 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
     (e) => e.basis !== 'STRUCTURAL' && visible.has(e.from) && visible.has(e.to),
   )
   const item = lookup(selected)
+  const group = new Set(cycle(selected))
+  const dependents = Object.values(data.routes[selected].usedBy)
+  const limited =
+    partial ||
+    data.graph.issues.length > 0 ||
+    Object.values(data.graph.coverage).some((c) => c === 'SKIPPED' || c === 'STRUCTURE_ONLY')
   const path = routeTo(visits, selected)
   const filtered = modules.filter((m) =>
     (m.name + ' ' + m.path).toLowerCase().includes(query.trim().toLowerCase()),
@@ -71,7 +82,15 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
       <aside className="sidebar">
         <h2>{live ? 'Components' : 'Modules'}</h2>
         <Filter label={live ? 'Find a file or type' : 'Search modules'} value={query} set={setQuery} />
-        <div className="list">
+        <small className="module-key">
+          {filtered.length} results{' '}
+          {cycles.size > 0 && (
+            <>
+              <Repeat2 aria-hidden="true" /> Circular dependency
+            </>
+          )}
+        </small>
+        <div className="list" role="region" aria-label="Scrollable module list" tabIndex={0}>
           {filtered.map((m) => (
             <button key={m.id} onClick={() => focus(m.id)} aria-current={m.id === root || undefined}>
               <FileCode />
@@ -84,6 +103,9 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
           ))}
           {!filtered.length && <p role="status">No matching modules.</p>}
         </div>
+        {filtered.length > 4 && (
+          <small className="scroll-hint">Scroll the list or search for a file.</small>
+        )}
       </aside>
       <section className="graph-panel dotted">
         <div className="graph-title">
@@ -116,24 +138,17 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
               />{' '}
               Direct only
             </label>
-            <button className="reference" onClick={() => setHeat(true)}>
-              Heatmap
+            <button className="heat-button" onClick={() => setHeat(true)}>
+              File connections and size
             </button>
-            {heat && (
-              <Heatmap
-                data={data}
-                close={() => setHeat(false)}
-                pick={(path) => {
-                  setHeat(false)
-                  const match = modules.find((n) => n.path === path)
-                  if (match) {
-                    setQuery('')
-                    focus(match.id)
-                  } else show({ path, line: 1 })
-                }}
-              />
-            )}
           </div>
+          <p>
+            Arrows point to{' '}
+            {lookup(root).kind === 'SERVICE'
+              ? 'services required by the configuration'
+              : 'dependencies found in code'}
+            . {cards.some((c) => c.cycle) && 'Dashed arrows mark cycles.'}
+          </p>
           <p role="status">
             {cards.length === 1
               ? 'No ' +
@@ -193,6 +208,17 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
           <section className="cycle-info">
             <h3>Dependency cycle</h3>
             <p>
+              These components depend on each other, directly or through other files. That can make it
+              harder to change or test one in isolation.
+            </p>
+            {data.graph.links
+              .filter((e) => e.basis !== 'STRUCTURAL' && group.has(e.from) && group.has(e.to))
+              .map((e, i) => (
+                <button key={i} className="proof" onClick={() => show(e)}>
+                  {lookup(e.from).name} → {lookup(e.to).name} · {e.path}, Line {e.line}
+                </button>
+              ))}
+            <p>
               {cycle(selected)!
                 .map((id) => lookup(id).name)
                 .join(', ')}
@@ -200,9 +226,14 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
           </section>
         )}
         <section>
-          <h3>Potential impact</h3>
-          {Object.keys(data.routes[selected].usedBy).length === 0 && <p>No local dependents found.</p>}
-          {Object.values(data.routes[selected].usedBy).map((v) => (
+          <h3>{dependents.length ? 'Potential impact' : 'Used by'}</h3>
+          {!dependents.length && (
+            <p>
+              No local dependents found in the analyzed files.{' '}
+              {limited && 'Coverage is incomplete. Some files or references are outside this analysis.'}
+            </p>
+          )}
+          {dependents.map((v) => (
             <button
               className="proof"
               key={v.id}
@@ -216,7 +247,9 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
               {lookup(v.id).name} · {v.distance === 1 ? 'direct' : v.distance + ' steps'}
             </button>
           ))}
-          <p>Based on resolved references. A change may affect these components.</p>
+          {dependents.length > 0 && (
+            <p>Based on resolved references. A change may affect these components.</p>
+          )}
         </section>
         {data.graph.issues
           .filter((i) => i.path === item.path)
@@ -226,6 +259,20 @@ export function Dependencies({ data, show, live = false }: ViewProps & { live?: 
             </p>
           ))}
       </aside>
+      {heat && (
+        <Heatmap
+          data={data}
+          close={() => setHeat(false)}
+          pick={(path) => {
+            setHeat(false)
+            const match = modules.find((n) => n.path === path)
+            if (match) {
+              setQuery('')
+              focus(match.id)
+            } else show({ path, line: 1 })
+          }}
+        />
+      )}
     </div>
   )
 }

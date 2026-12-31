@@ -45,11 +45,14 @@ export function Impact({ left, right, changed, before, after }: Pair) {
   const visible = edges.filter((e) => !filter || e.change === filter)
   return (
     <section className="impact">
-      <h3>Potential impact</h3>
-      <p>
-        {direct} direct and {affected.length - direct} indirect dependents outside the changed files may
-        need review. These paths show possible effects, not confirmed failures.
-      </p>
+      {affected.length ? (
+        <p>
+          {direct} direct and {affected.length - direct} indirect dependents outside the changed files
+          may need review. These paths show possible effects, not confirmed failures.
+        </p>
+      ) : (
+        <p>No dependents outside the changed files were resolved in these selections.</p>
+      )}
       {affected.length > 0 && (
         <details>
           <summary>Trace affected components ({affected.length})</summary>
@@ -113,7 +116,15 @@ export function Impact({ left, right, changed, before, after }: Pair) {
                   <span>{label(from)}</span> → <span>{label(to)}</span>
                 </div>
                 <small>
-                  {link.basis.toLowerCase()} · {link.relation} · {isAfter ? 'after' : 'before'} ·{' '}
+                  {link.relation === 'build context'
+                    ? 'Source folder used to build this service'
+                    : link.basis === 'DECLARED'
+                      ? 'Declared service dependency'
+                      : /import|from|require/i.test(link.relation)
+                        ? 'Linked by an import'
+                        : 'Linked by a code reference'}{' '}
+                  in the {isAfter ? 'comparison' : 'base'} version{' '}
+                  {(isAfter ? after : before)?.commit.sha.slice(0, 8)} ·{' '}
                   <Evidence info={isAfter ? after : before} refAt={link} />
                 </small>
               </div>
@@ -144,7 +155,8 @@ function Witness({ path, data, info }: { path: string[]; data: EvidenceGraph; in
           const name = (key: string) => label(data.graph.nodes.find((n) => n.id === key)!)
           return (
             <p key={id}>
-              {name(path[i])} → {name(id)} · {edge.basis.toLowerCase()} ·{' '}
+              {name(path[i])} → {name(id)} ·{' '}
+              {edge.basis === 'DECLARED' ? 'Service declaration' : 'Code reference'} ·{' '}
               <Evidence info={info} refAt={edge} />
             </p>
           )
@@ -304,7 +316,7 @@ export function SnapshotImpact({
         s.data.graph.issues.length +
         ' issues · ' +
         Object.values(s.data.graph.coverage).filter((v) => v === 'STRUCTURE_ONLY').length +
-        ' structure only'
+        ' mapped without detailed dependencies'
       const coverage = 'Before · ' + describe(a) + '. After · ' + describe(b) + '.'
       const snapshot = ({ graph, routes }: EvidenceGraph) => ({ graph, routes })
       const record = {
@@ -326,7 +338,7 @@ export function SnapshotImpact({
   }
   return (
     <section className="snapshot-box">
-      <h3>Snapshot impact</h3>
+      <h3>What could be affected?</h3>
       <p>
         Compare the two tips directly ({base.slice(0, 8)} → {head.slice(0, 8)}).{' '}
         {pull
@@ -356,8 +368,8 @@ export function SnapshotImpact({
           {!result && (
             <p>
               Changed paths come first, then your workspace selection, up to 128 paths and 2 MiB per
-              tip. Confirm to read these files and send eligible text to the BranchLens server. Matching
-              results are reused.
+              tip. Confirm to read these files and send selected source files to the BranchLens server.
+              Matching results are reused.
             </p>
           )}
         </>
@@ -368,12 +380,13 @@ export function SnapshotImpact({
           <p>Both snapshots need at least one eligible selected file.</p>
         ) : (
           <button className="primary" onClick={run}>
-            {plan ? 'Analyze both snapshots' : 'Preview snapshot impact'}
+            {plan ? 'Analyze both snapshots' : 'Preview changes'}
           </button>
         ))}
       {busy && (
         <p role="status">
-          {busy}{' '}
+          <progress aria-label="Working" />
+          {busy} The server may need a minute to wake up.{' '}
           <button
             className="proof"
             onClick={() => {

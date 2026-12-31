@@ -861,12 +861,12 @@
           }
         },
         "api/app.py" : {
-          "role" : "app.py is a Python source file. Its name suggests a possible entry point. It appears to map route names to handlers. It references api/cart.py and api/search.py.",
+          "role" : "This file appears to map route names to handlers. It references api/cart.py and api/search.py.",
           "declarations" : [ ],
           "comment" : null
         },
         "api/cart.py" : {
-          "role" : "cart.py contains Python declarations such as checkout. It appears to apply price to each entry in items and add the results. It references api/pricing.py. Changes here could affect api/app.py directly.",
+          "role" : "This file appears to apply price to each entry in items and add the results. cart.py contains Python declarations such as checkout. It references api/pricing.py. Changes here could affect api/app.py directly.",
           "declarations" : [ {
             "name" : "checkout",
             "line" : 3
@@ -882,7 +882,7 @@
           "comment" : null
         },
         "api/pricing.py" : {
-          "role" : "pricing.py contains Python declarations such as price. It appears to subtract the result of discounts.amount from item.cost. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
+          "role" : "This file appears to subtract the result of discounts.amount from item.cost. pricing.py contains Python declarations such as price. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
           "declarations" : [ {
             "name" : "price",
             "line" : 3
@@ -890,7 +890,7 @@
           "comment" : null
         },
         "api/search.py" : {
-          "role" : "search.py contains Python declarations such as search. It appears to filter items by looking for query in the lowercase value of p.name. Changes here could affect api/app.py directly.",
+          "role" : "This file appears to filter items by looking for query in the lowercase value of p.name. search.py contains Python declarations such as search. Changes here could affect api/app.py directly.",
           "declarations" : [ {
             "name" : "search",
             "line" : 1
@@ -906,7 +906,7 @@
           "comment" : null
         },
         "db/schema.sql" : {
-          "role" : "Structure only. schema.sql has no specialized dependency analysis. It appears to define the products table.",
+          "role" : "This file appears to define the products table. Structure mapped. Detailed dependency analysis is unavailable for this file.",
           "declarations" : [ {
             "name" : "products",
             "line" : 1
@@ -919,7 +919,7 @@
           "comment" : null
         },
         "web/src/App.tsx" : {
-          "role" : "App.tsx contains TypeScript declarations such as App. Its name suggests a possible entry point. It appears to render Search and Cart in the interface. It references web/src/Cart.tsx and web/src/Search.tsx.",
+          "role" : "This file appears to render Search and Cart in the interface. App.tsx contains TypeScript declarations such as App. It references web/src/Cart.tsx and web/src/Search.tsx.",
           "declarations" : [ {
             "name" : "App",
             "line" : 4
@@ -927,7 +927,7 @@
           "comment" : null
         },
         "web/src/Cart.tsx" : {
-          "role" : "Cart.tsx contains TypeScript declarations such as Cart. It appears to render <aside> elements. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
+          "role" : "This file appears to render <aside> elements. Cart.tsx contains TypeScript declarations such as Cart. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
           "declarations" : [ {
             "name" : "Cart",
             "line" : 2
@@ -935,7 +935,7 @@
           "comment" : null
         },
         "web/src/Search.tsx" : {
-          "role" : "Search.tsx contains TypeScript declarations such as Search and label. It appears to render <input> elements. Changes here could affect web/src/App.tsx directly.",
+          "role" : "This file appears to render <input> elements. Search.tsx contains TypeScript declarations such as Search and label. Changes here could affect web/src/App.tsx directly.",
           "declarations" : [ {
             "name" : "Search",
             "line" : 1
@@ -946,7 +946,7 @@
           "comment" : null
         },
         "web/src/cart.ts" : {
-          "role" : "cart.ts contains TypeScript declarations such as total. It appears to add values together. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
+          "role" : "This file appears to add values together. cart.ts contains TypeScript declarations such as total. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
           "declarations" : [ {
             "name" : "total",
             "line" : 2
@@ -954,7 +954,7 @@
           "comment" : null
         },
         "web/src/money.js" : {
-          "role" : "money.js contains JavaScript declarations such as format. It appears to format numbers to a fixed precision. Changes here could affect web/src/cart.ts directly.",
+          "role" : "This file appears to format numbers to a fixed precision. money.js contains JavaScript declarations such as format. Changes here could affect web/src/cart.ts directly.",
           "declarations" : [ {
             "name" : "format",
             "line" : 1
@@ -963,12 +963,12 @@
         }
       },
       "items" : {
-        "api/" : "api/ contains 5 selected files (Python). Compose uses this folder to build api. Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
+        "api/" : "Compose uses this folder to build api. api/ contains 5 selected files (Python). Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
         "db/" : "db/ contains 1 selected file (SQL). Its SQL statements define database objects including products. Its broader role is unclear from the selected files.",
-        "service:compose.yaml#api" : "compose.yaml defines api as a service. Its build uses the files in api/. It declares a dependency on db. Changes here could affect web directly.",
-        "service:compose.yaml#db" : "compose.yaml defines db as a service. Changes here could affect api directly.",
-        "service:compose.yaml#web" : "compose.yaml defines web as a service. Its build uses the files in web/. It declares a dependency on api.",
-        "web/" : "web/ contains 6 selected files (JSON, TypeScript and JavaScript). Compose uses this folder to build web. Declarations here include App, Cart and Search. In the service configuration, web depends on api.",
+        "service:compose.yaml#api" : "The Python code in api/app.py appears to map route names to handlers. Compose builds api from api/. In the configuration, web depends on api, which depends on db.",
+        "service:compose.yaml#db" : "compose.yaml defines db as a service. In the configuration, api depends on db.",
+        "service:compose.yaml#web" : "The TypeScript code in web/src/App.tsx appears to render Search and Cart in the interface. Compose builds web from web/. In the configuration, web depends on api.",
+        "web/" : "Compose uses this folder to build web. web/ contains 6 selected files (JSON, TypeScript and JavaScript). Declarations here include App, Cart and Search. In the service configuration, web depends on api.",
         "web/src/" : "web/src/ contains 5 selected files (TypeScript and JavaScript). Its name suggests it holds project source. Declarations here include App, Cart and Search."
       }
     }
@@ -1861,12 +1861,12 @@
           }
         },
         "api/app.py" : {
-          "role" : "app.py is a Python source file. Its name suggests a possible entry point. It appears to map route names to handlers. It references api/cart.py and api/search.py.",
+          "role" : "This file appears to map route names to handlers. It references api/cart.py and api/search.py.",
           "declarations" : [ ],
           "comment" : null
         },
         "api/cart.py" : {
-          "role" : "cart.py contains Python declarations such as checkout. It appears to apply price to each entry in items and add the results. It references api/pricing.py. Changes here could affect api/app.py directly.",
+          "role" : "This file appears to apply price to each entry in items and add the results. cart.py contains Python declarations such as checkout. It references api/pricing.py. Changes here could affect api/app.py directly.",
           "declarations" : [ {
             "name" : "checkout",
             "line" : 3
@@ -1882,7 +1882,7 @@
           "comment" : null
         },
         "api/pricing.py" : {
-          "role" : "pricing.py contains Python declarations such as price. It appears to subtract the result of discounts.amount from item.cost. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
+          "role" : "This file appears to subtract the result of discounts.amount from item.cost. pricing.py contains Python declarations such as price. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
           "declarations" : [ {
             "name" : "price",
             "line" : 3
@@ -1890,7 +1890,7 @@
           "comment" : null
         },
         "api/search.py" : {
-          "role" : "search.py contains Python declarations such as Match, tokens and rank. It appears to sort results. Changes here could affect api/app.py directly.",
+          "role" : "This file appears to sort results. search.py contains Python declarations such as Match, tokens and rank. Changes here could affect api/app.py directly.",
           "declarations" : [ {
             "name" : "Match",
             "line" : 4
@@ -1912,7 +1912,7 @@
           "comment" : null
         },
         "db/schema.sql" : {
-          "role" : "Structure only. schema.sql has no specialized dependency analysis. It appears to define the products table.",
+          "role" : "This file appears to define the products table. Structure mapped. Detailed dependency analysis is unavailable for this file.",
           "declarations" : [ {
             "name" : "products",
             "line" : 1
@@ -1920,7 +1920,7 @@
           "comment" : null
         },
         "db/search.sql" : {
-          "role" : "Structure only. search.sql has no specialized dependency analysis. It appears to define the products_search index and define the product_names view.",
+          "role" : "This file appears to define the products_search index and define the product_names view. Structure mapped. Detailed dependency analysis is unavailable for this file.",
           "declarations" : [ {
             "name" : "products_search",
             "line" : 1
@@ -1936,7 +1936,7 @@
           "comment" : null
         },
         "web/src/App.tsx" : {
-          "role" : "App.tsx contains TypeScript declarations such as App. Its name suggests a possible entry point. It appears to render Search and Cart in the interface. It references web/src/Cart.tsx and web/src/Search.tsx.",
+          "role" : "This file appears to render Search and Cart in the interface. App.tsx contains TypeScript declarations such as App. It references web/src/Cart.tsx and web/src/Search.tsx.",
           "declarations" : [ {
             "name" : "App",
             "line" : 4
@@ -1944,7 +1944,7 @@
           "comment" : null
         },
         "web/src/Cart.tsx" : {
-          "role" : "Cart.tsx contains TypeScript declarations such as Cart. It appears to render <aside> elements. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
+          "role" : "This file appears to render <aside> elements. Cart.tsx contains TypeScript declarations such as Cart. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
           "declarations" : [ {
             "name" : "Cart",
             "line" : 2
@@ -1952,7 +1952,7 @@
           "comment" : null
         },
         "web/src/Search.tsx" : {
-          "role" : "Search.tsx contains TypeScript declarations such as Product, Props and maxResults. It appears to filter values and render <section> and <ul> elements. Changes here could affect web/src/App.tsx directly.",
+          "role" : "This file appears to filter values and render <section> and <ul> elements. Search.tsx contains TypeScript declarations such as Product, Props and maxResults. Changes here could affect web/src/App.tsx directly.",
           "declarations" : [ {
             "name" : "Product",
             "line" : 3
@@ -1975,7 +1975,7 @@
           "comment" : null
         },
         "web/src/cart.ts" : {
-          "role" : "cart.ts contains TypeScript declarations such as total. It appears to add values together. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
+          "role" : "This file appears to add values together. cart.ts contains TypeScript declarations such as total. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
           "declarations" : [ {
             "name" : "total",
             "line" : 2
@@ -1983,7 +1983,7 @@
           "comment" : null
         },
         "web/src/money.js" : {
-          "role" : "money.js contains JavaScript declarations such as format. It appears to format numbers to a fixed precision. Changes here could affect web/src/cart.ts directly.",
+          "role" : "This file appears to format numbers to a fixed precision. money.js contains JavaScript declarations such as format. Changes here could affect web/src/cart.ts directly.",
           "declarations" : [ {
             "name" : "format",
             "line" : 1
@@ -1992,12 +1992,12 @@
         }
       },
       "items" : {
-        "api/" : "api/ contains 5 selected files (Python). Compose uses this folder to build api. Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
+        "api/" : "Compose uses this folder to build api. api/ contains 5 selected files (Python). Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
         "db/" : "db/ contains 2 selected files (SQL). Its SQL statements define database objects including products, products_search and product_names. Its broader role is unclear from the selected files.",
-        "service:compose.yaml#api" : "compose.yaml defines api as a service. Its build uses the files in api/. It declares a dependency on db. Changes here could affect web directly.",
-        "service:compose.yaml#db" : "compose.yaml defines db as a service. Changes here could affect api directly.",
-        "service:compose.yaml#web" : "compose.yaml defines web as a service. Its build uses the files in web/. It declares a dependency on api.",
-        "web/" : "web/ contains 6 selected files (JSON, TypeScript and JavaScript). Compose uses this folder to build web. Declarations here include App, Cart and Product. In the service configuration, web depends on api.",
+        "service:compose.yaml#api" : "The Python code in api/app.py appears to map route names to handlers. Compose builds api from api/. In the configuration, web depends on api, which depends on db.",
+        "service:compose.yaml#db" : "compose.yaml defines db as a service. In the configuration, api depends on db.",
+        "service:compose.yaml#web" : "The TypeScript code in web/src/App.tsx appears to render Search and Cart in the interface. Compose builds web from web/. In the configuration, web depends on api.",
+        "web/" : "Compose uses this folder to build web. web/ contains 6 selected files (JSON, TypeScript and JavaScript). Declarations here include App, Cart and Product. In the service configuration, web depends on api.",
         "web/src/" : "web/src/ contains 5 selected files (TypeScript and JavaScript). Its name suggests it holds project source. Declarations here include App, Cart and Product."
       }
     }
@@ -2864,12 +2864,12 @@
           }
         },
         "api/app.py" : {
-          "role" : "app.py is a Python source file. Its name suggests a possible entry point. It appears to map route names to handlers. It references api/cart.py and api/search.py.",
+          "role" : "This file appears to map route names to handlers. It references api/cart.py and api/search.py.",
           "declarations" : [ ],
           "comment" : null
         },
         "api/cart.py" : {
-          "role" : "cart.py contains Python declarations such as checkout. It appears to round numeric values and apply price to each entry in items and add the results. It references api/pricing.py. Changes here could affect api/app.py directly.",
+          "role" : "This file appears to round numeric values and apply price to each entry in items and add the results. cart.py contains Python declarations such as checkout. It references api/pricing.py. Changes here could affect api/app.py directly.",
           "declarations" : [ {
             "name" : "checkout",
             "line" : 3
@@ -2885,7 +2885,7 @@
           "comment" : null
         },
         "api/pricing.py" : {
-          "role" : "pricing.py contains Python declarations such as price. It appears to subtract the result of discounts.amount from item.cost. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
+          "role" : "This file appears to subtract the result of discounts.amount from item.cost. pricing.py contains Python declarations such as price. It references api/discounts.py. Changes here could affect api/cart.py and api/discounts.py directly.",
           "declarations" : [ {
             "name" : "price",
             "line" : 3
@@ -2893,7 +2893,7 @@
           "comment" : null
         },
         "api/search.py" : {
-          "role" : "search.py contains Python declarations such as search. It appears to filter items by looking for query in the lowercase value of p.name. Changes here could affect api/app.py directly.",
+          "role" : "This file appears to filter items by looking for query in the lowercase value of p.name. search.py contains Python declarations such as search. Changes here could affect api/app.py directly.",
           "declarations" : [ {
             "name" : "search",
             "line" : 1
@@ -2909,7 +2909,7 @@
           "comment" : null
         },
         "db/schema.sql" : {
-          "role" : "Structure only. schema.sql has no specialized dependency analysis. It appears to define the products table.",
+          "role" : "This file appears to define the products table. Structure mapped. Detailed dependency analysis is unavailable for this file.",
           "declarations" : [ {
             "name" : "products",
             "line" : 1
@@ -2922,7 +2922,7 @@
           "comment" : null
         },
         "web/src/App.tsx" : {
-          "role" : "App.tsx contains TypeScript declarations such as App. Its name suggests a possible entry point. It appears to render Search and Cart in the interface. It references web/src/Cart.tsx and web/src/Search.tsx.",
+          "role" : "This file appears to render Search and Cart in the interface. App.tsx contains TypeScript declarations such as App. It references web/src/Cart.tsx and web/src/Search.tsx.",
           "declarations" : [ {
             "name" : "App",
             "line" : 4
@@ -2930,7 +2930,7 @@
           "comment" : null
         },
         "web/src/Cart.tsx" : {
-          "role" : "Cart.tsx contains TypeScript declarations such as Cart. It appears to render <aside> elements. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
+          "role" : "This file appears to render <aside> elements. Cart.tsx contains TypeScript declarations such as Cart. It references web/src/cart.ts. Changes here could affect web/src/App.tsx directly.",
           "declarations" : [ {
             "name" : "Cart",
             "line" : 2
@@ -2938,7 +2938,7 @@
           "comment" : null
         },
         "web/src/Search.tsx" : {
-          "role" : "Search.tsx contains TypeScript declarations such as Search and label. It appears to render <input> elements. Changes here could affect web/src/App.tsx directly.",
+          "role" : "This file appears to render <input> elements. Search.tsx contains TypeScript declarations such as Search and label. Changes here could affect web/src/App.tsx directly.",
           "declarations" : [ {
             "name" : "Search",
             "line" : 1
@@ -2949,7 +2949,7 @@
           "comment" : null
         },
         "web/src/cart.ts" : {
-          "role" : "cart.ts contains TypeScript declarations such as total and cents. It appears to round numeric values and add values together. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
+          "role" : "This file appears to round numeric values and add values together. cart.ts contains TypeScript declarations such as total and cents. It references web/src/money.js. Changes here could affect web/src/Cart.tsx directly.",
           "declarations" : [ {
             "name" : "total",
             "line" : 2
@@ -2960,7 +2960,7 @@
           "comment" : null
         },
         "web/src/money.js" : {
-          "role" : "money.js contains JavaScript declarations such as format. It appears to format numbers to a fixed precision. Changes here could affect web/src/cart.ts directly.",
+          "role" : "This file appears to format numbers to a fixed precision. money.js contains JavaScript declarations such as format. Changes here could affect web/src/cart.ts directly.",
           "declarations" : [ {
             "name" : "format",
             "line" : 1
@@ -2969,12 +2969,12 @@
         }
       },
       "items" : {
-        "api/" : "api/ contains 5 selected files (Python). Compose uses this folder to build api. Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
+        "api/" : "Compose uses this folder to build api. api/ contains 5 selected files (Python). Declarations here include checkout, amount and price. In the service configuration, api depends on db.",
         "db/" : "db/ contains 1 selected file (SQL). Its SQL statements define database objects including products. Its broader role is unclear from the selected files.",
-        "service:compose.yaml#api" : "compose.yaml defines api as a service. Its build uses the files in api/. It declares a dependency on db. Changes here could affect web directly.",
-        "service:compose.yaml#db" : "compose.yaml defines db as a service. Changes here could affect api directly.",
-        "service:compose.yaml#web" : "compose.yaml defines web as a service. Its build uses the files in web/. It declares a dependency on api.",
-        "web/" : "web/ contains 6 selected files (JSON, TypeScript and JavaScript). Compose uses this folder to build web. Declarations here include App, Cart and Search. In the service configuration, web depends on api.",
+        "service:compose.yaml#api" : "The Python code in api/app.py appears to map route names to handlers. Compose builds api from api/. In the configuration, web depends on api, which depends on db.",
+        "service:compose.yaml#db" : "compose.yaml defines db as a service. In the configuration, api depends on db.",
+        "service:compose.yaml#web" : "The TypeScript code in web/src/App.tsx appears to render Search and Cart in the interface. Compose builds web from web/. In the configuration, web depends on api.",
+        "web/" : "Compose uses this folder to build web. web/ contains 6 selected files (JSON, TypeScript and JavaScript). Declarations here include App, Cart and Search. In the service configuration, web depends on api.",
         "web/src/" : "web/src/ contains 5 selected files (TypeScript and JavaScript). Its name suggests it holds project source. Declarations here include App, Cart and Search."
       }
     }

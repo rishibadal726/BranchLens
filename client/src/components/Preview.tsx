@@ -65,6 +65,7 @@ export function PreviewDialog({
     }
   }, [target, consent, attempt, previous])
   const entries = preview?.eligible ?? []
+  const recommended = useMemo(() => defaultFiles(entries), [preview])
   const folders = useMemo(() => {
     const dirs = new Set<string>()
     const needle = filter.trim().toLowerCase()
@@ -101,7 +102,7 @@ export function PreviewDialog({
   const over = selected.size > fileLimit || total > sourceLimit
   const large = entries.length > fileLimit || entries.reduce((sum, e) => sum + e.size, 0) > sourceLimit
   async function submit() {
-    if (!preview || busy) return
+    if (!preview || busy || over || !selected.size) return
     const controller = new AbortController()
     job.current = controller
     setError('')
@@ -115,7 +116,39 @@ export function PreviewDialog({
     }
   }
   return (
-    <Modal title={shared && !consent ? 'Shared snapshot' : 'Repository preview'} close={close}>
+    <Modal
+      title={shared && !consent ? 'Shared snapshot' : 'Repository preview'}
+      close={close}
+      footer={
+        <>
+          {preview && !busy && (
+            <>
+              <div role="status">
+                {selected.size} / {fileLimit} files selected · {(total / 1024).toFixed(1)} /{' '}
+                {sourceLimit / 1024} KiB
+              </div>
+              {over && (
+                <div role="alert">
+                  Selection exceeds the limit of 128 files or 2 MiB. Pick fewer files.
+                </div>
+              )}
+            </>
+          )}
+          {error && preview && <div role="alert">Analysis could not finish. {error}</div>}
+          <div className="dialog-options">
+            <button onClick={close}>{busy ? 'Cancel' : 'Back'}</button>
+            <a className="reference" href="#overview">
+              Explore example
+            </a>
+            {preview && !busy && (
+              <button className="primary" disabled={!selected.size || over} onClick={submit}>
+                Analyze selection
+              </button>
+            )}
+          </div>
+        </>
+      }
+    >
       <h3>{target.repo}</h3>
       {!consent && (
         <>
@@ -158,112 +191,105 @@ export function PreviewDialog({
               ))}
             </details>
           )}
-          <Filter
-            label="Filter files or folders"
-            value={filter}
-            set={(value) => {
-              search(value)
-              setFolder('')
-              setLimit(200)
-            }}
-          />
-          {!!folders.length && (
-            <div className="folder-actions">
-              <select
-                aria-label="Choose a folder"
-                value={folder}
-                onChange={(event) => setFolder(event.target.value)}
-              >
-                <option value="">Choose a folder</option>
-                {folders.slice(0, 200).map((dir) => (
-                  <option value={dir} key={dir}>
-                    {dir}
-                  </option>
-                ))}
-              </select>
-              <button disabled={!folder} onClick={toggleFolder}>
-                {complete ? 'Deselect folder' : 'Select folder'}
-                {inside.length ? ' (' + inside.length + ')' : ''}
-              </button>
-            </div>
-          )}
-          {folders.length > 200 && (
-            <small>Showing 200 folders. Search for a folder path to narrow the list.</small>
-          )}
-          <div className="selection-actions">
-            <button onClick={() => choose(new Set(entries.map((f) => f.path)))}>Select all</button>
-            <button onClick={() => choose(defaultFiles(matches))}>Select top matches</button>
-            <button onClick={() => choose(new Set())}>Clear selection</button>
-          </div>
-          <div className="file-options">
-            {matches.slice(0, limit).map((f) => (
-              <label key={f.path}>
-                <input
-                  type="checkbox"
-                  checked={selected.has(f.path)}
-                  onChange={() => {
-                    const next = new Set(selected)
-                    if (next.has(f.path)) next.delete(f.path)
-                    else next.add(f.path)
-                    choose(next)
-                  }}
-                />
-                <span>{f.path}</span>
-                <small>{f.size < 1024 ? f.size + ' B' : (f.size / 1024).toFixed(1) + ' KiB'}</small>
-              </label>
-            ))}
-            {!matches.length && <p>No matching file paths.</p>}
-            {matches.length > limit && (
-              <button className="reference" onClick={() => setLimit((n) => n + 200)}>
-                Show more · {limit} of {matches.length} matches
-              </button>
-            )}
-          </div>
-          <p role="status">
-            {selected.size} / {fileLimit} files · {(total / 1024).toFixed(1)} / {sourceLimit / 1024} KiB
+          <p>
+            {recommended.size} recommended ·{' '}
+            {Object.values(preview.exclusions).reduce((a, b) => a + b, 0)} excluded ·{' '}
+            {entries.length - selected.size} eligible files skipped
           </p>
-          {over ? (
-            <p role="alert">
-              Selection exceeds the limit of {fileLimit} files or 2 MiB. Clear files or select top
-              matches to fit.
+          {large && (
+            <p className="capacity">
+              The full repository exceeds the limit of 128 files or 2 MiB. Review the suggested subset
+              below.
             </p>
-          ) : (
-            large && (
-              <p className="capacity">
-                The full repository exceeds the limit of {fileLimit} files or 2 MiB. Analyze a subset.
-                Search to narrow the file and folder lists.
-              </p>
-            )
           )}
           <p>
-            Analyze downloads the selected files from GitHub in this browser and sends eligible text to{' '}
-            {import.meta.env.VITE_HOSTED === 'true' ? 'BranchLens on Render' : 'your local BranchLens server'}.
-            No project code runs. Files over 64 KiB are excluded.
+            Confirm to send the selected source files to{' '}
+            {import.meta.env.VITE_HOSTED === 'true' ? 'BranchLens' : 'your local server'} for analysis.
+            Code never runs. Files over 64 KiB are excluded.
           </p>
-          <button className="primary" disabled={!selected.size || over} onClick={submit}>
-            Analyze selection
+          <details open={large || !!target.selection || !recommended.size}>
+            <summary>Customize files ({selected.size} selected)</summary>
+            <Filter
+              label="Filter files or folders"
+              value={filter}
+              set={(value) => {
+                search(value)
+                setFolder('')
+                setLimit(200)
+              }}
+            />
+            {!!folders.length && (
+              <div className="folder-actions">
+                <select
+                  aria-label="Choose a folder"
+                  value={folder}
+                  onChange={(event) => setFolder(event.target.value)}
+                >
+                  <option value="">Choose a folder</option>
+                  {folders.slice(0, 200).map((dir) => (
+                    <option value={dir} key={dir}>
+                      {dir}
+                    </option>
+                  ))}
+                </select>
+                <button disabled={!folder} onClick={toggleFolder}>
+                  {complete ? 'Deselect folder' : 'Select folder'}
+                  {inside.length ? ' (' + inside.length + ')' : ''}
+                </button>
+              </div>
+            )}
+            {folders.length > 200 && (
+              <small>Showing 200 folders. Search for a folder path to narrow the list.</small>
+            )}
+            <div className="selection-actions">
+              <button onClick={() => choose(new Set(entries.map((f) => f.path)))}>Select all</button>
+              <button onClick={() => choose(defaultFiles(matches))}>Pick recommended files</button>
+              <button onClick={() => choose(new Set())}>Clear selection</button>
+            </div>
+            <div className="file-options">
+              {matches.slice(0, limit).map((f) => (
+                <label key={f.path}>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(f.path)}
+                    onChange={() => {
+                      const next = new Set(selected)
+                      if (next.has(f.path)) next.delete(f.path)
+                      else next.add(f.path)
+                      choose(next)
+                    }}
+                  />
+                  <span>{f.path}</span>
+                  <small>{f.size < 1024 ? f.size + ' B' : (f.size / 1024).toFixed(1) + ' KiB'}</small>
+                </label>
+              ))}
+              {!matches.length && <p>No matching file paths.</p>}
+              {matches.length > limit && (
+                <button className="reference" onClick={() => setLimit((n) => n + 200)}>
+                  Show more · {limit} of {matches.length} matches
+                </button>
+              )}
+            </div>
+          </details>
+        </>
+      )}
+      {busy && (
+        <div role="status">
+          <progress aria-label="Working" />
+          <p>{busy}</p>
+          <small>After a period of inactivity the server may need a minute to wake up.</small>
+        </div>
+      )}
+      {error && !preview && (
+        <>
+          <p role="alert">
+            {target.repo} was not fetched. {error}
+          </p>
+          <button className="primary" onClick={() => retry((n) => n + 1)}>
+            Try again
           </button>
         </>
       )}
-      {busy && <p role="status">{busy}</p>}
-      {error && (
-        <>
-          <p role="alert">
-            {preview ? 'Analysis could not finish.' : target.repo + ' was not fetched.'} {error}
-          </p>
-          {!preview && (
-            <button className="primary" onClick={() => retry((n) => n + 1)}>
-              Try again
-            </button>
-          )}
-        </>
-      )}
-      <div className="dialog-options">
-        <button onClick={close}>{busy ? 'Cancel' : 'Back'}</button>
-        <a className="reference" href="#overview">
-          Explore example
-        </a>
-      </div>
     </Modal>
   )
 }

@@ -1,5 +1,6 @@
+import { CodeLine } from '../components/CodeLine'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import type { Tab } from '../App'
 import { BranchSelect, Brand, Modal } from '../components/Common'
 import snapshots from '../data/storefront.json'
@@ -33,7 +34,7 @@ function Source({
             className={i + 1 === source.line ? 'highlight' : ''}
           >
             <span>{i + 1}</span>
-            <code>{text}</code>
+            <CodeLine text={text} />
           </div>
         ))}
       </div>
@@ -47,6 +48,22 @@ export type ViewProps = {
 }
 
 export default function Workspace({ tab, tabs }: { tab: Tab; tabs: readonly Tab[] }) {
+  const [guide, setGuide] = useState(() => {
+    try {
+      return sessionStorage.getItem('demoGuide') !== 'off'
+    } catch {
+      return true
+    }
+  })
+  function toggleGuide() {
+    setGuide(!guide)
+    try {
+      sessionStorage.setItem('demoGuide', guide ? 'off' : 'on')
+    } catch {
+      /* A private browser may block storage. */
+    }
+  }
+  const step = tabs.indexOf(tab)
   const examples: Record<string, Example> = snapshots
   const [branch, setBranch] = useState('main')
   const [source, show] = useState<Location>()
@@ -64,10 +81,14 @@ export default function Workspace({ tab, tabs }: { tab: Tab; tabs: readonly Tab[
         <div className="repo-name">
           acme <span>/</span> storefront
         </div>
-        <BranchSelect label="Snapshot" value={branch} names={Object.keys(examples)} set={setBranch} />
-        <span className="badge">Demo</span>
+        {tab !== 'branches' && (
+          <BranchSelect label="Snapshot" value={branch} names={Object.keys(examples)} set={setBranch} />
+        )}
+        <button className="badge" onClick={toggleGuide} aria-expanded={guide}>
+          {guide ? 'Demo' : 'Demo guide'}
+        </button>
         <a href="#home" className="new">
-          New repository <ArrowUpRight />
+          New repository <Plus />
         </a>
       </header>
       <nav aria-label="Repository">
@@ -82,6 +103,24 @@ export default function Workspace({ tab, tabs }: { tab: Tab; tabs: readonly Tab[
           </a>
         ))}
       </nav>
+      {guide && (
+        <div className="guide">
+          <span>
+            <strong>{step + 1}/3</strong>{' '}
+            {
+              [
+                'Select a service or file to see what it does. Then open Dependencies.',
+                'Follow the loop icon to a circular dependency. Then open Branches.',
+                'Compare branches to see what a proposed change could affect.',
+              ][step]
+            }
+          </span>
+          {step < 2 && <a href={'#' + tabs[step + 1]}>Next step →</a>}
+          <button onClick={toggleGuide} aria-label="Dismiss guide">
+            <X />
+          </button>
+        </div>
+      )}
       <main key={branch}>
         {tab === 'overview' && <Overview data={data} show={show} />}
         {tab === 'dependencies' && <Dependencies data={data} show={show} />}

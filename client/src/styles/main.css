@@ -446,3 +446,172 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* Quick starts sit below the input, alongside the storefront example. */
+.preset,
+.mini-map,
+.mini-map span {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.preset {
+  margin-top: 0.6em;
+  flex-wrap: wrap;
+  color: var(--soft);
+  font-size: clamp(14px, 1.1vw, 18px);
+}
+.preset button {
+  color: var(--pine);
+  font-weight: 650;
+  min-height: 32px;
+}
+.preset button:hover {
+  text-decoration: underline;
+}
+.intro .example {
+  font-size: clamp(15px, min(1.25vw, 2.4svh), 20px);
+  border: 1px solid var(--pine);
+  border-radius: 0.75em;
+  color: var(--pine);
+  background: var(--sage);
+  padding: 0.65em 0.95em;
+  font-weight: 650;
+  margin-top: 1.25em;
+}
+.intro .example:hover {
+  background: #ccdfc9;
+}
+.mini-map {
+  color: var(--pine);
+  font-size: clamp(13px, 1.05vw, 18px);
+  font-weight: 650;
+  margin-top: 0.85em;
+  gap: 0.38em;
+}
+.mini-map span {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0.35em 0.58em;
+  border-radius: 0.5em;
+  gap: 0.35em;
+}
+.mini-map span:nth-of-type(2) {
+  color: white;
+  background: var(--pine);
+  border-color: var(--pine);
+}
+@media (min-width: 761px) and (min-aspect-ratio: 9/10) {
+  .intro h1 {
+    font-size: min(6.25vw, 10.6svh, 119px);
+  }
+  .intro > p {
+    margin: min(1.65vw, 3svh) 0;
+  }
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .intro {
+    margin-top: 4svh;
+  }
+  .mini-map {
+    width: fit-content;
+  }
+  .art {
+    margin-top: -8vw;
+  }
+}
+dialog.framed {
+  max-width: min(94vw, 640px);
+  max-height: none;
+  overflow: hidden;
+}
+.framed > .dialog-content {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  max-height: 94dvh;
+  --inset: clamp(14px, 3vw, 26px);
+}
+.framed .dialog-content > h2 {
+  padding: 0.75em 50px 0.75em var(--inset);
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.32em;
+}
+.framed .close {
+  top: 6px;
+  right: 6px;
+}
+.dialog-body {
+  min-height: 0;
+  padding: 1em var(--inset);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 12px;
+}
+.dialog-body:focus-visible {
+  outline-offset: -4px;
+}
+.dialog-body p {
+  margin: 0.55em 0;
+  line-height: 1.42;
+}
+.dialog-body .file-options {
+  max-height: none;
+  overflow: visible;
+}
+.dialog-body .file-options span {
+  min-width: 0;
+}
+.framed footer {
+  border-top: 1px solid var(--line);
+  padding: 0.7em var(--inset);
+  font-size: 0.95em;
+}
+.framed footer [role='status'] {
+  font-size: 0.92em;
+  color: var(--soft);
+  margin-bottom: 0.4em;
+}
+.framed .dialog-options {
+  margin: 0;
+  gap: 0.4em 0.9em;
+}
+.framed footer .primary {
+  color: white;
+  margin-left: auto;
+}
+.framed .dialog-content footer .proof {
+  margin: 0;
+}
+progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--pine);
+  margin: 0.75em 0;
+}
+@media (max-width: 490px) {
+  .framed footer .primary {
+    width: 100%;
+  }
+  .framed .dialog-content > h2 {
+    font-size: 1.17em;
+  }
+}
+@media (max-height: 480px) {
+  .framed .dialog-content > h2 {
+    font-size: 1.05em;
+    padding-block: 12px;
+  }
+  .framed footer,
+  .dialog-body {
+    font-size: 14px;
+    padding-block: 6px;
+  }
+  .framed .close {
+    top: 0;
+  }
+  .framed footer .primary {
+    padding: 0.55em;
+  }
+}

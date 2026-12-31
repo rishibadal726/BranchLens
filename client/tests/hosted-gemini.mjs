@@ -14,8 +14,7 @@ try {
       const request = route.request()
       const url = new URL(request.url())
       if (url.host !== host) return route.abort()
-      if (url.pathname === '/api/features' && enabled)
-        return route.fulfill({ json: { gemini: true } })
+      if (url.pathname === '/api/features' && enabled) return route.fulfill({ json: { gemini: true } })
       if (url.pathname === '/api/explain') {
         const input = request.postDataJSON()
         assert.deepEqual(Object.keys(input).sort(), ['consent', 'facts', 'kind'])
@@ -37,7 +36,7 @@ try {
       await route.fulfill({ response })
     })
     await page.goto('https://' + host + '/')
-    await page.getByText('Explore example', { exact: true }).first().click()
+    await page.getByText('Try the example — no sign-in', { exact: true }).first().click()
     const panel = page.locator('.details')
     await panel.getByRole('heading', { name: 'Analysis', exact: true }).waitFor()
     const prompt = panel.getByRole('button', { name: 'Explain with Gemini' })
@@ -46,7 +45,12 @@ try {
       assert.equal(await prompt.count(), 0)
     } else {
       const original = await panel.locator('.context').innerText()
-      for (const pattern of [/explanation limit/, /allowance/, /temporarily unavailable/, /Gemini-assisted/]) {
+      for (const pattern of [
+        /explanation limit/,
+        /allowance/,
+        /temporarily unavailable/,
+        /Gemini-assisted/,
+      ]) {
         await prompt.press('Enter')
         await page.getByRole('button', { name: 'Generate explanation' }).click()
         await panel.getByText(pattern).waitFor()
@@ -58,7 +62,11 @@ try {
       assert.equal(await panel.locator('.context').innerText(), original)
     }
     assert.deepEqual(errors, [])
-    console.log(enabled ? 'Simulated public consent, budgets, unsafe output and fallback passed' : 'Public default off passed')
+    console.log(
+      enabled
+        ? 'Simulated public consent, budgets, unsafe output and fallback passed'
+        : 'Public default off passed',
+    )
     await page.close()
   }
 } finally {

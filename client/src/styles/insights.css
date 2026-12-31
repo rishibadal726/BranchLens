@@ -129,6 +129,7 @@
 .heatmap [data-level='2'],
 .scale span:nth-child(3) {
   background: #a2c9b0;
+  color: var(--ink);
 }
 .heatmap [data-level='3'],
 .scale span:nth-child(4) {

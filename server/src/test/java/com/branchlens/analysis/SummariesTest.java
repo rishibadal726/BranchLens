@@ -27,6 +27,17 @@ class SummariesTest {
         assertEquals(summary,fallback);
     }
 
+    @Test void leadsWithObservedBehaviorAndSeparatesCoverageFromImpact() {
+        var files=Map.of("app.py","routes = {'cart': checkout}", "manual.unknown", "notes");
+        var summary=Summaries.describe(files,new RepositoryAnalyzer().analyze("sample/routes",files));
+        var role=summary.files().get("app.py").role();
+        assertTrue(role.startsWith("This file appears to map route names"));
+        assertFalse(role.contains("affect"));
+        assertFalse(role.contains("entry point"));
+        assertFalse(role.contains("does not establish"));
+        assertTrue(summary.files().get("manual.unknown").role().contains("Structure mapped"));
+    }
+
     @Test void providerFallsBackToLocalObservations() {
         var evidence=new SummaryProvider.Evidence("file",List.of("A uses B.","A uses B.",""));
         assertEquals("A uses B.",SummaryProvider.withFallback(e->{throw new IllegalStateException();}).explain(evidence));

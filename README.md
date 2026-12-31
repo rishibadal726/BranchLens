@@ -8,17 +8,17 @@ BranchLens turns a public GitHub repository into an interactive map. Start with 
 
 **[Open BranchLens →](https://branchlens-9r3c.onrender.com/)**
 
-Choose **Explore example** to try a sample storefront without signing in. In **Overview**, select the API service and open `compose.yaml` to see how it connects to the database.
+Choose **Try the example — no sign-in** for a guided storefront tour. Select the API service, open `compose.yaml` and trace its connection to the database. Use **Demo guide** to reopen the guide after dismissing it.
 
-To explore a real project, paste its public GitHub URL, choose **Preview**, review the files, and select **Analyze selection**. The browser sends the selected text to the analysis server only after you confirm.
+To explore a public project, choose the BranchLens preset or paste a GitHub URL and select **Preview**. Review the recommendations or open **Customize files** to change the selection. Only **Analyze selection** sends selected source files for analysis.
 
 ## Key Features
 
-- **Architecture map** — Explore folders, files, technologies and services, with links to the exact source revision.
-- **Dependency explorer** — Follow direct and indirect references in either direction, find shortest paths and inspect cycles.
-- **Branch and commit comparisons** — Review file changes, patches and differences between two snapshots.
+- **Architecture map** — Explore declared services or drill into folders. Switch to **Show structure** to see which files belong together. Follow source links to the exact revision.
+- **Dependency explorer** — Follow direct and indirect references in either direction, find shortest paths and inspect the source lines behind cycles.
+- **Branch and commit comparisons** — Compare a feature branch against the default branch. Select a commit to see its message and open **What could be affected?** to review possible effects.
 - **Pull request impact** — Trace which components depend on changed files and see why they might need review.
-- **Complexity heatmap** — Compare connections, line counts and file sizes. Color reflects the selected measurement, not code quality.
+- **File connections and size** — Use a heatmap to compare connections, line counts and file sizes. Color represents the selected measurement. It says nothing about code quality.
 - **Contextual explanations** — Read plain-language summaries alongside the declarations, imports and configuration that support them.
 
 ## Technology Stack
@@ -59,10 +59,10 @@ Open [localhost on port 8183](http://127.0.0.1:8183/). The first build downloads
 
 BranchLens works without a key. To request AI-assisted explanations locally, create a restricted Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey). Confirm your project has **no billing enabled** and that [Gemini 3.5 Flash-Lite is available on the free tier](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite).
 
-Create a file named `.env` next to `start`, or edit your existing file. Replace the placeholder locally and keep the file out of Git.
+Create a file named `.env` next to `start`, or edit your existing file. Enter your key locally after the first equals sign and keep the file out of Git.
 
 ```dotenv
-GEMINI_API_KEY=your_key_here
+GEMINI_API_KEY=
 BRANCHLENS_GEMINI_FREE_TIER=true
 ```
 

@@ -24,7 +24,15 @@ export function Heatmap({
   const sorted = [...rows].sort((a, b) => b[measure] - a[measure] || a.path.localeCompare(b.path))
   const max = sorted[0]?.[measure] ?? 0
   return (
-    <Modal title="Complexity heatmap" close={close}>
+    <Modal
+      title="File connections and size"
+      close={close}
+      footer={
+        <button className="proof" onClick={close}>
+          Close
+        </button>
+      }
+    >
       <p>
         Compare files in this selection. Darker green means a higher count for the chosen measure. Large
         or well-connected files can be perfectly healthy.
@@ -64,7 +72,9 @@ export function Heatmap({
             <small>
               {row.incoming} in · {row.outgoing} out · {row.lines} {row.lines === 1 ? 'line' : 'lines'}{' '}
               · {row.bytes} {row.bytes === 1 ? 'byte' : 'bytes'} ·{' '}
-              {data.graph.coverage[row.path].toLowerCase().replaceAll('_', ' ')}
+              {data.graph.coverage[row.path] === 'STRUCTURE_ONLY'
+                ? 'Structure mapped. Detailed dependencies unavailable.'
+                : data.graph.coverage[row.path].toLowerCase().replaceAll('_', ' ')}
             </small>
           </button>
         ))}

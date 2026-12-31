@@ -111,7 +111,7 @@ export function itemEvidence(data: Example, item: Item): Evidence {
       facts.push('CALCULATE')
     if (/filter (items|values)/.test(role)) facts.push('FILTER')
     if (role.includes('sort results')) facts.push('SORT')
-    if (/SQL.*define the .+ (table|view|index)/.test(role)) facts.push('TABLE')
+    if (item.language === 'SQL' && /define the .+ (table|view|index)/.test(role)) facts.push('TABLE')
     if (
       coverage[item.path] === 'ANALYZED' &&
       /^\s*(?:plt|ax)\.(?:plot|scatter|bar|hist)\(/m.test(data.files[item.path])
@@ -186,7 +186,11 @@ async function generate({ kind, facts, slots }: Evidence): Promise<Result> {
     if (!response.ok) throw new Error()
     const result = (await response.json()) as Result
     if (result.status !== 'gemini') return { status: result.status, text: '' }
-    if (typeof result.text !== 'string' || result.text.length > 1100 || /[<>\u0000-\u001f]/.test(result.text))
+    if (
+      typeof result.text !== 'string' ||
+      result.text.length > 1100 ||
+      /[<>\u0000-\u001f]/.test(result.text)
+    )
       throw new Error()
     const text = result.text.replace(/\[([a-z]+)\]/g, (_, slot) => {
       if (!Object.hasOwn(slots, slot)) throw new Error()

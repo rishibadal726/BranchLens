@@ -60,9 +60,11 @@ try {
       'input',
       '.primary',
       '.example',
+      '.mini-map',
+      '.preset',
       '.art',
     ])
-    await p.getByRole('link', { name: 'Explore example' }).click()
+    await p.getByRole('link', { name: 'Try the example — no sign-in' }).click()
     await p.locator('.graph-card').first().waitFor()
     await p.waitForTimeout(200)
     await check('workspace', width, height, [
@@ -144,6 +146,7 @@ try {
     .waitFor()
   assert(requests.at(-1).facts.includes('STOREFRONT'))
   assert(requests.at(-1).facts.includes('NEXT_SERVICE'))
+  await p.keyboard.press('Escape')
   await p.getByRole('link', { name: 'Branches' }).click()
   await p.getByText('Explain with Gemini').click()
   await generate.click()

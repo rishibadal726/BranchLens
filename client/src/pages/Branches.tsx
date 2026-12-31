@@ -1,3 +1,4 @@
+import { CommitPoint } from '../components/CommitPoint'
 import { Impact } from '../components/Impact'
 import { ChangeSummary } from '../components/ChangeSummary'
 import { useState, useMemo } from 'react'
@@ -15,45 +16,57 @@ const commits: Record<string, string[]> = {
 const shared = ['Create storefront', 'Add cart', 'Connect API']
 
 function History({ base, compare }: { base: string; compare: string }) {
+  const [message, select] = useState('')
   const same = base === compare
   const bottom = !same && (compare === 'main' ? base : compare)
   const top = bottom === base ? compare : base
   const summary = (branch: string) => branch + ' · ' + (commits[branch].join(', ') || 'shared history')
   return (
-    <div
-      className="history dotted"
-      role="img"
-      aria-label={shared.join(', ') + '. ' + summary(top) + (bottom ? '. ' + summary(bottom) : '')}
-    >
-      <div className="lanes">
-        <span>{top}</span>
-        {bottom && <span>{bottom}</span>}
+    <>
+      <div
+        className="history dotted"
+        role="group"
+        aria-label={shared.join(', ') + '. ' + summary(top) + (bottom ? '. ' + summary(bottom) : '')}
+      >
+        <div className="lanes">
+          <span>{top}</span>
+          {bottom && <span>{bottom}</span>}
+        </div>
+        <svg viewBox="0 0 720 180" role="group" aria-label="Demo commits">
+          <path d="M30 44 H680" stroke="#868e86" strokeWidth="3" />
+          <path d={'M30 44 H' + (310 + commits[top].length * 145)} stroke="#343c38" strokeWidth="3" />
+          {[...shared, ...commits[top]].map((label, i) => (
+            <CommitPoint key={label} x={30 + i * 140} y={44} label={label} select={() => select(label)}>
+              <circle r="10" fill="#343c38" />
+            </CommitPoint>
+          ))}
+          {bottom && (
+            <>
+              <path
+                d={'M310 44 Q345 136 418 136 H' + (320 + commits[bottom].length * 145)}
+                fill="none"
+                stroke="var(--pine)"
+                strokeWidth="3"
+              />
+              {commits[bottom].map((label, i) => (
+                <CommitPoint
+                  key={label}
+                  x={465 + i * 145}
+                  y={136}
+                  label={label}
+                  select={() => select(label)}
+                >
+                  <circle r="10" fill="var(--pine)" />
+                </CommitPoint>
+              ))}
+            </>
+          )}
+        </svg>
       </div>
-      <svg viewBox="0 0 720 180" aria-hidden="true">
-        <path d="M30 44 H680" stroke="#868e86" strokeWidth="3" />
-        <path d={'M30 44 H' + (310 + commits[top].length * 145)} stroke="#343c38" strokeWidth="3" />
-        {[...shared, ...commits[top]].map((label, i) => (
-          <circle key={label} cx={30 + i * 140} cy="44" r="10" fill="#343c38">
-            <title>{label}</title>
-          </circle>
-        ))}
-        {bottom && (
-          <>
-            <path
-              d={'M310 44 Q345 136 418 136 H' + (320 + commits[bottom].length * 145)}
-              fill="none"
-              stroke="var(--pine)"
-              strokeWidth="3"
-            />
-            {commits[bottom].map((label, i) => (
-              <circle key={label} cx={465 + i * 145} cy="136" r="10" fill="var(--pine)">
-                <title>{label}</title>
-              </circle>
-            ))}
-          </>
-        )}
-      </svg>
-    </div>
+      <p role="status" className="commit-info">
+        Illustrative demo history · {message || 'Select a dot to read its commit message.'}
+      </p>
+    </>
   )
 }
 
@@ -73,8 +86,8 @@ function differences(a: Example, b: Example) {
 
 export function Branches({ examples, branch }: { examples: Record<string, Example>; branch: string }) {
   const [query, setQuery] = useState('')
-  const [base, setBase] = useState(branch)
-  const [compare, setCompare] = useState(branch === 'main' ? 'feature/search' : 'main')
+  const [base, setBase] = useState('main')
+  const [compare, setCompare] = useState(branch === 'main' ? 'feature/search' : branch)
   const names = Object.keys(examples)
   const filtered = names.filter((n) => n.includes(query.toLowerCase().trim()))
   const files = useMemo(() => differences(examples[base], examples[compare]), [examples, base, compare])
@@ -136,7 +149,7 @@ export function Branches({ examples, branch }: { examples: Record<string, Exampl
           </button>
           <BranchSelect label="Compare" names={names} value={compare} set={setCompare} />
         </div>
-        <History base={base} compare={compare} />
+        <History key={base + ':' + compare} base={base} compare={compare} />
         {!!files.length && (
           <ChangeSummary
             comparison={base + '...' + compare}
@@ -146,8 +159,8 @@ export function Branches({ examples, branch }: { examples: Record<string, Exampl
           />
         )}
         {!!files.length && (
-          <details className="snapshot-box">
-            <summary>Snapshot impact</summary>
+          <details className="snapshot-box" key={base + ':' + compare} open>
+            <summary>What could be affected?</summary>
             <Impact
               key={base + compare}
               left={examples[base]}

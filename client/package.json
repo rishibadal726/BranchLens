@@ -12,6 +12,7 @@
     "test:enhancements": "node tests/enhancements.mjs",
     "test:capacity": "node tests/capacity.mjs",
     "test:integration": "node tests/integration.mjs",
+    "test:usability": "node tests/usability.mjs",
     "test:github": "node tests/github-live.mjs"
   },
   "dependencies": {

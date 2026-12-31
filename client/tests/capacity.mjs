@@ -119,6 +119,8 @@ async function run(scenario) {
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
   const submit = page.getByText('Analyze selection', { exact: true })
   await submit.waitFor()
+  if (!(await page.getByLabel('Choose a folder').isVisible()))
+    await page.getByText(/Customize files/).click()
   await page.getByText('Clear selection').click()
   await page.getByLabel('Choose a folder').selectOption('left/')
   await page.getByRole('button', { name: 'Select folder (64)', exact: true }).click()
@@ -135,7 +137,7 @@ async function run(scenario) {
   if (['bytes', 'count'].includes(scenario)) {
     assert(await submit.isDisabled())
     await page.getByText(/Selection exceeds/).waitFor()
-    await page.getByText('Select top matches', { exact: true }).click()
+    await page.getByText('Pick recommended files', { exact: true }).click()
     assert(await submit.isEnabled())
     assert.equal(posts, 0)
   } else {

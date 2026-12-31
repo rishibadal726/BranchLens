@@ -295,7 +295,7 @@ export async function previewRepo(
       : meta.default_branch)
   let revision = sha ?? branches.find((b) => b.name === branch)?.commit.sha
   if (!revision && !branch) throw new Error('This repository has no default branch.')
-  progress('Pinning the commit and file tree…')
+  progress('Fetching the file list for this revision…')
   // The git commit endpoint avoids fetching a diff before confirmation.
   if (!revision) {
     if (!branches.length && !warnings.length)
@@ -423,7 +423,9 @@ async function gitCommit(repo: string, sha: string, signal: AbortSignal): Promis
 
 export function defaultFiles(files: Entry[]) {
   const rank = (path: string) =>
-    /^(readme(\..*)?|package\.json|(docker-)?compose\.ya?ml|pom\.xml|go\.mod|Cargo\.toml)$/i.test(path)
+    /^(readme(\..*)?)$|(^|\/)(package\.json|(docker-)?compose\.ya?ml|Dockerfile|pom\.xml|go\.mod|Cargo\.toml|pyproject\.toml|requirements\.txt)$/i.test(
+      path,
+    )
       ? 0
       : /(^|\/)(src|lib|app|api)\//i.test(path) || /\.(java|[cm]?[jt]sx?|py|go|rs)$/i.test(path)
         ? 1
@@ -432,7 +434,24 @@ export function defaultFiles(files: Entry[]) {
   const selection = new Set<string>()
   // Stable priority buckets avoid sorting the whole tree and re-ranking every comparison.
   const groups: Entry[][] = [[], [], []]
-  for (const file of files) groups[rank(file.path)].push(file)
+  for (const file of files) {
+    // Rank only already-eligible entries. These exclusions are preferences, not security checks.
+    if (
+      file.size === 0 ||
+      /(^|\/)(license|changelog|authors|contributing|code_of_conduct|notice|funding)(\.(txt|md|markdown|rst|ya?ml))?$/i.test(
+        file.path,
+      )
+    )
+      continue
+    if (
+      /(^|\/)\./.test(file.path) &&
+      !/^(\.github\/workflows\/[^/]+\.ya?ml|(.+\/)?\.(dockerignore|gitmodules|gitlab-ci\.yml))$/i.test(
+        file.path,
+      )
+    )
+      continue
+    groups[rank(file.path)].push(file)
+  }
   for (const group of groups) {
     for (const item of group) {
       if (selection.size >= fileLimit) return selection
@@ -592,7 +611,13 @@ export async function analyze(
     signal.throwIfAborted()
     const batch = chosen.slice(start, start + width)
     progress(
-      'Reading files · ' + start + ' of ' + chosen.length + ' checked · ' + skipped.length + ' skipped',
+      'Preparing files · ' +
+        start +
+        ' of ' +
+        chosen.length +
+        ' checked · ' +
+        skipped.length +
+        ' skipped',
     )
     const results = await Promise.allSettled(
       batch.map((entry) => {

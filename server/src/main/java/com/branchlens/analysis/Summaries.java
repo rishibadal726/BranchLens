@@ -69,20 +69,29 @@ public record Summaries(String repository, String architecture, Ref documentatio
         Summaries describe(Map<String,String> sources) {
             var summaries=new TreeMap<String,FileSummary>();
             var items=new TreeMap<String,String>();
+            var behaviors=new HashMap<String,String>();
             Ref documentation=null;
             for (var n:files) {
                 var notes=SourceNotes.read(n,sources.get(n.path()),graph.coverage().get(n.path()));
                 if (notes.documentation() && notes.note()!=null && (documentation==null ||
                         !n.path().contains("/") && n.name().toLowerCase(Locale.ROOT).startsWith("readme")))
                     documentation=notes.note();
+                if (!notes.behavior().isEmpty()) behaviors.put(n.path(),notes.behavior());
                 summaries.put(n.path(),new FileSummary(file(n,notes),notes.symbols(),notes.note()));
             }
             folders.forEach((dir,paths)->items.put(dir,folder(dir,paths,summaries)));
             for (var n:services) {
                 var facts=new ArrayList<String>();
-                facts.add(n.path()+" defines "+n.name()+" as a service.");
-                contexts.stream().filter(c->c.from().equals(n.id())).findFirst()
-                        .ifPresent(c->facts.add("Its build uses the files in "+c.to()+"."));
+                var context=contexts.stream().filter(c->c.from().equals(n.id())).findFirst();
+                if (context.isPresent()) {
+                    String dir=context.get().to();
+                    var paths=folders.getOrDefault(dir,List.of());
+                    paths.stream().filter(behaviors::containsKey)
+                            .filter(p->graph.coverage().get(p)==Coverage.ANALYZED)
+                            .findFirst().ifPresent(p->facts.add("The "+index.get("file:"+p).language()
+                                    +" code in "+p+" "+behaviors.get(p).replaceFirst("^It appears","appears")));
+                    facts.add("Compose builds "+n.name()+" from "+dir+".");
+                } else facts.add(n.path()+" defines "+n.name()+" as a service.");
                 relationships(facts, Set.of(n.id()), Kind.SERVICE);
                 items.put(n.id(),explain("service",facts));
             }
@@ -147,7 +156,7 @@ public record Summaries(String repository, String architecture, Ref documentatio
             } else {
                 switch (graph.coverage().get(path)) {
                     case SKIPPED -> facts.add("The analyzer could not read "+n.name()+". See coverage for the reason.");
-                    case STRUCTURE_ONLY -> facts.add("Structure only. "+n.name()+" has no specialized dependency analysis.");
+                    case STRUCTURE_ONLY -> facts.add("Structure mapped. Detailed dependency analysis is unavailable for this file.");
                     case ANALYZED -> {
                         var types=ids.stream().map(index::get).filter(t->t.kind()==Kind.CLASS).map(Node::name).toList();
                         if (!types.isEmpty()) facts.add(n.name()+" defines "+names(types,3)+".");
@@ -161,13 +170,17 @@ public record Summaries(String repository, String architecture, Ref documentatio
                     }
                     default -> { }
                 }
-                if (!notes.behavior().isEmpty()) facts.add(notes.behavior());
+                if (!notes.behavior().isEmpty()) {
+                    facts.remove("Its name suggests a possible entry point.");
+                    facts.remove(n.name()+" is a "+n.language()+" source file.");
+                    facts.addFirst(notes.behavior().replaceFirst("^It ", "This file "));
+                }
                 relationships(facts,ids,Kind.FILE);
                 if (graph.coverage().get(path)==Coverage.ANALYZED) {
                     if (n.language().equals("Go")) facts.add("Import links point to the only selected file in a package. Other files may contribute to it.");
                     if (n.language().equals("Rust")) facts.add("Links here follow external module declarations. They do not track individual function calls.");
                 }
-                if (facts.size()==1 && notes.note()==null) facts.add("The available evidence does not establish its purpose.");
+                if (facts.size()==1 && notes.note()==null && notes.behavior().isEmpty()) facts.add("The available evidence does not establish its purpose.");
             }
             return explain("file",facts);
         }
@@ -177,7 +190,7 @@ public record Summaries(String repository, String architecture, Ref documentatio
             var languages=paths.stream().map(p->index.get("file:"+p).language()).distinct().toList();
             facts.add(dir+" contains "+paths.size()+" selected "+(paths.size()==1?"file":"files")+" ("+names(languages,4)+").");
             var builds=contexts.stream().filter(l->l.to().equals(dir)).map(l->index.get(l.from()).name()).toList();
-            if (!builds.isEmpty()) facts.add("Compose uses this folder to build "+names(builds,3)+".");
+            if (!builds.isEmpty()) facts.addFirst("Compose uses this folder to build "+names(builds,3)+".");
             {
                 var names=paths.stream().map(p->index.get("file:"+p).name()).toList();
                 String role=switch(index.get(dir).name().toLowerCase(Locale.ROOT)) {
@@ -216,13 +229,21 @@ public record Summaries(String repository, String architecture, Ref documentatio
                 Node target=index.get(from?link.to():link.from());
                 (from?outgoing:incoming).add(service?target.name():target.path());
             }
+            if (service) {
+                var name=index.get(ids.iterator().next()).name();
+                if (!incoming.isEmpty()) {
+                    String users=names(incoming,3)+(incoming.size()==1?" depends":" depend")+" on "+name;
+                    facts.add("In the configuration, "+users
+                            +(outgoing.isEmpty() ? "." : ", which depends on "+names(outgoing,3)+"."));
+                } else if (!outgoing.isEmpty()) facts.add("In the configuration, "+name+" depends on "+names(outgoing,3)+".");
+                if (outgoing.isEmpty() && incoming.isEmpty()) facts.add("No service dependencies were declared in this selection.");
+                return;
+            }
             if (!outgoing.isEmpty()) {
-                String action = service ? "It declares a dependency on " :
-                        kind==Kind.FOLDER ? "Files here reference " : "It references ";
+                String action = kind==Kind.FOLDER ? "Files here reference " : "It references ";
                 facts.add(action+names(outgoing,3)+".");
             }
             if (!incoming.isEmpty()) facts.add("Changes here could affect "+names(incoming,3)+" directly.");
-            if (service && outgoing.isEmpty() && incoming.isEmpty()) facts.add("No service dependencies were declared in this selection.");
         }
     }
 }

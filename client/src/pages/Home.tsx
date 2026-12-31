@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, CirclePlay } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CirclePlay, Database, CodeXml, Server } from 'lucide-react'
 import { faGithub } from '@fortawesome/free-brands-svg-icons/faGithub'
 import { BranchArt } from '../components/BranchArt'
 import { Brand, Modal } from '../components/Common'
@@ -48,7 +48,9 @@ export function Home({ open, share }: { open: (session: Live) => void; share?: s
             <br />
             code <em>connects.</em>
           </h1>
-          <p>Explore the structure, dependencies, and branches of any public GitHub repository.</p>
+          <p>
+            Map architecture, trace dependencies and compare branches to see what changes could affect.
+          </p>
           <form onSubmit={preview} noValidate>
             <div className="url-box">
               <svg viewBox="0 0 512 512" aria-hidden="true">
@@ -78,10 +80,39 @@ export function Home({ open, share }: { open: (session: Live) => void; share?: s
               </p>
             )}
           </form>
+          <div className="preset">
+            Try a public repo
+            <button
+              onClick={() => {
+                setError('')
+                setUrl('github.com/rishibadal726/BranchLens')
+                setTarget({ repo: 'rishibadal726/BranchLens' })
+              }}
+            >
+              rishibadal726/BranchLens <ArrowRight />
+            </button>
+          </div>
           <a className="example" href="#overview">
             <CirclePlay />
-            Explore example
+            Try the example — no sign-in
           </a>
+          <div
+            className="mini-map"
+            role="img"
+            aria-label="Storefront architecture example. The web service depends on the API, which depends on the database."
+          >
+            <span>
+              <CodeXml /> web
+            </span>
+            <ArrowRight />
+            <span>
+              <Server /> api
+            </span>
+            <ArrowRight />
+            <span>
+              <Database /> db
+            </span>
+          </div>
         </div>
       </main>
       {target && (
@@ -97,19 +128,27 @@ export function Home({ open, share }: { open: (session: Live) => void; share?: s
       )}
       {help && (
         <Modal title="How it works" close={() => setHelp(false)}>
-          <p>Preview a public GitHub URL or explore the bundled storefront offline.</p>
           <ol>
             <li>
-              The browser reads public metadata and pins a commit. Choose all eligible files or a smaller
-              selection.
+              <strong>Choose a project.</strong> Enter a public GitHub repository or try the storefront
+              example offline.
             </li>
             <li>
-              Confirm to send selected text to{' '}
-              {import.meta.env.VITE_HOSTED === 'true' ? 'BranchLens on Render' : 'your local server'}.
-              BranchLens analyzes the files in memory without running the code.
+              <strong>Review your files.</strong> Eligible files are small text files that pass safety
+              checks. We skip credentials, generated output, binaries and files over 64 KiB. Customize
+              the selection before you confirm.
             </li>
-            <li>Follow source references, trace potential impact and compare branches.</li>
+            <li>
+              <strong>Explore the map.</strong> BranchLens reads your selected source files without
+              running them. Follow arrows to find related code, open the source and compare changes
+              across branches.
+            </li>
           </ol>
+          <p>
+            Every language gets a file map. BranchLens can trace selected references in Java,
+            JavaScript, TypeScript, Python, Go and Rust. Dynamic connections and unselected files may be
+            missing.
+          </p>
           <a className="primary" href="#overview">
             Explore example <ArrowRight />
           </a>

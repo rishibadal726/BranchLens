@@ -8,6 +8,7 @@
 | 4. Quality & safety | Complete. See the later Linux and Render verification below. |
 | 5. Public launch | Live through Goal 5.1 with public Gemini disabled |
 | 6. Enhancements | Implemented and tested locally. See the release checks below. |
+| 6.1. Usability refinements | Local review build verified. Awaiting approval. |
 
 ## Goal 1 — Foundation
 
@@ -295,3 +296,22 @@ These local measurements do not establish production latency, sustained traffic 
 - A local browser imported the public Hello-World README, opened its pinned source, exported JSON, compared branches and commit trees, and analyzed both snapshots for PR 12058.
 - In the capped Docker setup above, the JavaScript pair returned 200 and 429 in 45.00 seconds. The mixed Go and Rust fixture passed in 37.39 seconds. The container peak was 330,850,304 bytes (315.5 MiB). Run-to-run variation is expected.
 - Keep the service locked for the first deployment of a new build. Check the Render worker, termination, language, capacity and host checks before enabling analysis for that same revision. Public Gemini stays off.
+
+## Goal 6.1 — Local usability review
+
+The local build adds a guided example, a public BranchLens preset, an architecture preview and a smaller workspace header. The preview keeps confirmation visible during file customization. Progress reports real operations and counts. The graph distinguishes containment, code references and declared services. A separate project summary, folder drill-down, cycle evidence and source highlighting support closer inspection. Branch comparisons now start from the default branch and use the selected feature as the comparison.
+
+### Verification
+
+- Java 21 and Maven Wrapper clean verification passed all 70 tests, including the original 69 and a new behavior, coverage and empty-impact regression. Regenerated the three example summaries using the existing storefront fixture.
+- TypeScript, Vite and Spring Boot packaging passed. The local and hosted frontend configurations both built. The social image is an actual 1200 × 630 screenshot of the storefront with the hosted AI option off.
+- In Chrome, the workspace, refinements, usability, integration, enhancements and capacity suites passed. The existing automated accessibility checks reported no violations in the tested states after fixing contrast in the file measurement legend. These checks cannot replace testing with people or assistive technologies.
+- The homepage fit nine desktop viewports from 1024 × 600 through 1920 × 1080. The simulated 104-file preview kept the header and footer visible at 1280 × 800, 1024 × 600, 820 × 1024, 390 × 844 and 320 × 568. Tested keyboard and simulated touch, canceled previews, metadata opt-ins, progress, source text safety, folder links, cycle lines, the last module and file card, demo guide, reversed cart changes, and a non-main default branch.
+- A local browser analyzed nine public BranchLens files at `78a0fe7` and compared two Hello-World branches using GitHub. The published README’s example key placeholder triggered the sensitive-content check on an initial import. The local README now leaves the value blank. The filter remains unchanged. Pull request, pinned snapshot, quota, network failure and Gemini responses used controlled fixtures.
+- Local Docker with 0.1 CPU and 488 MiB passed startup checks for the restricted worker, forced termination and language handling. The concurrent 128-file, 2 MiB cycle test returned 200 and 429 in 45.39 seconds with a measured container peak of 297,500,672 bytes (283.7 MiB). Origin checks, request size, recovery, public Gemini lock, hosted browser fallback and social image delivery passed. This run does not measure the live service.
+
+Run `./start --local-only` from the project root. In another terminal in `client/`, use `npm run test:usability` for the new regressions. See the Goal 6 instructions above for the other suites. Use `npm run test:github -- rishibadal726/BranchLens octocat/Hello-World` only for the optional live check.
+
+### Boundaries
+
+No commit, push or Render release. Social crawlers cannot see the new metadata until a later deployment. No new student sessions, physical mobile tests, cross-browser verification or Google requests. The [five-student walkthrough](usability.md) is ready for a future session. Folder grouping reduces pagination but wide folders still have pages. Only visible endpoints are drawn, and source references remain limited to the selected files. Highlighting is a lightweight reading aid, not a language parser.

@@ -1,6 +1,7 @@
+import { folderMap } from '../types/folders'
 import { ItemAnalysis } from '../components/Analysis'
-import { useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowUpRight, ClipboardList } from 'lucide-react'
 import type { Live } from '../api/github'
 import { sourceUrl } from '../api/github'
 import type { Item, Location } from '../types/snapshot'
@@ -33,13 +34,16 @@ function Coverage({ live, close, show }: Props & { close: () => void }) {
       <p>
         {Object.values(coverage).filter((v) => v === 'ANALYZED').length} analyzed ·{' '}
         {Object.values(coverage).filter((v) => v === 'MANIFEST').length} manifests ·{' '}
-        {Object.values(coverage).filter((v) => v === 'STRUCTURE_ONLY').length} structure only ·{' '}
-        {Object.values(coverage).filter((v) => v === 'SKIPPED').length} skipped by parser
+        {Object.values(coverage).filter((v) => v === 'STRUCTURE_ONLY').length} mapped without detailed
+        dependencies · {Object.values(coverage).filter((v) => v === 'SKIPPED').length} skipped by parser
       </p>
       <h3>File coverage</h3>
       {Object.entries(coverage).map(([path, state]) => (
         <p key={path}>
-          {path} · {state.toLowerCase().replaceAll('_', ' ')}
+          {path} ·{' '}
+          {state === 'STRUCTURE_ONLY'
+            ? 'Structure mapped. Detailed dependencies unavailable.'
+            : state.toLowerCase().replaceAll('_', ' ')}
         </p>
       ))}
       <h3>Technology evidence</h3>
@@ -99,7 +103,19 @@ function Details({ live, show, item, pick }: Props & { item: Item; pick: (n: Ite
         e.basis !== 'STRUCTURAL' &&
         (outgoing ? ids.has(e.from) && !ids.has(e.to) : ids.has(e.to) && !ids.has(e.from)),
     )
-    if (!relevant.length) return <p>None resolved in the selection.</p>
+    if (!relevant.length)
+      return (
+        <p>
+          None resolved in the selection.{' '}
+          {!outgoing &&
+          (result.partial ||
+            live.skipped.length ||
+            preview.eligible.length > Object.keys(coverage).length ||
+            coverage[item.path] === 'STRUCTURE_ONLY')
+            ? 'Coverage is incomplete. See Analysis coverage for details.'
+            : ''}
+        </p>
+      )
     return relevant.map((link, i) => {
       const target = byId.get(outgoing ? link.to : link.from)!
       return (
@@ -169,19 +185,19 @@ function Details({ live, show, item, pick }: Props & { item: Item; pick: (n: Ite
               {list(false)}
             </section>
           </div>
-          <section>
-            <h3>Potential impact</h3>
-            <p>
-              {impact.size
-                ? impact.size + ' other component(s) may need review.'
-                : 'No outside dependents detected. Coverage may be incomplete.'}
-            </p>
-            {[...impact].map((id) => (
-              <button key={id} className="proof" onClick={() => pick(byId.get(id)!)}>
-                {byId.get(id)!.name}
-              </button>
-            ))}
-          </section>
+          {impact.size > 0 && (
+            <section>
+              <h3>Potential impact</h3>
+              <p>
+                {impact.size} other {impact.size === 1 ? 'component' : 'components'} may need review.
+              </p>
+              {[...impact].map((id) => (
+                <button key={id} className="proof" onClick={() => pick(byId.get(id)!)}>
+                  {byId.get(id)!.name}
+                </button>
+              ))}
+            </section>
+          )}
         </>
       )}
     </aside>
@@ -199,28 +215,41 @@ export function LiveOverview({ live, show }: Props) {
   const dependencies = links.filter((e) => e.basis !== 'STRUCTURAL')
   const connected = new Set(dependencies.flatMap((l) => [l.from, l.to]))
   const services = components.filter((c) => c.kind === 'SERVICE')
+  const groupable =
+    !services.length && nodes.some((n) => n.kind === 'FOLDER') && Object.keys(data.files).length > 6
+  const [grouped, setGrouped] = useState(groupable)
   const [tree, setTree] = useState(!services.length && !dependencies.length)
   const [current, pick] = useState(
-    services[0] ?? components.find((n) => connected.has(n.id)) ?? nodes[0],
+    services[0] ??
+      (groupable ? nodes.find((n) => n.id === 'root') : components.find((n) => connected.has(n.id))) ??
+      nodes[0],
   )
   const [parent, setParent] = useState('root')
   const ordered = (services.length ? services : components.filter((n) => connected.has(n.id))).sort(
     (a, b) => Object.keys(data.routes[b.id].uses).length - Object.keys(data.routes[a.id].uses).length,
   )
-  const structural = links.filter((e) => e.relation === 'contains' && e.from === parent)
-  const children = nodes.filter((n) => structural.some((e) => e.to === n.id))
-  const all = tree ? children : ordered
-  const slice = all.slice(page * 6, page * 6 + 6)
   const parentNode = nodes.find((n) => n.id === parent)!
+  const groups = useMemo(() => folderMap(data.graph, parentNode), [data, parentNode])
+  const structural = links.filter((e) => e.relation === 'contains' && e.from === parent)
+  const all = tree || grouped ? groups.items : ordered
+  const slice = all.slice(page * 6, page * 6 + 6)
   const displayed = tree ? [parentNode, ...slice] : slice
   const ids = new Set(displayed.map((n) => n.id))
-  const edges = (tree ? structural : dependencies).filter((e) => ids.has(e.from) && ids.has(e.to))
+  const edges = (tree ? structural : grouped ? groups.edges : dependencies).filter(
+    (e) => ids.has(e.from) && ids.has(e.to),
+  )
+  const up = links.find((e) => e.relation === 'contains' && e.to === parent)?.from
+  function navigate(id: string) {
+    setParent(id)
+    setPage(0)
+    pick(nodes.find((n) => n.id === id)!)
+  }
   const stats = Object.entries(p.languages).sort((a, b) => b[1] - a[1])
   const bytes = stats.reduce((sum, [, size]) => sum + size, 0)
 
   function select(n: Item) {
     pick(n)
-    if (tree && n.kind === 'FOLDER' && nodes.some((m) => m.id === n.id)) {
+    if ((tree || grouped) && n.kind === 'FOLDER' && nodes.some((m) => m.id === n.id)) {
       setPage(0)
       setParent(n.id)
     }
@@ -255,7 +284,7 @@ export function LiveOverview({ live, show }: Props) {
             </p>
           </details>
           <button className="reference" onClick={() => setReport(true)}>
-            Analysis coverage <ArrowUpRight />
+            Analysis coverage <ClipboardList />
           </button>
         </section>
       </aside>
@@ -264,11 +293,18 @@ export function LiveOverview({ live, show }: Props) {
           <h1>Architecture</h1>
           <p>
             {tree
-              ? 'Selected file structure'
+              ? 'Selected file structure · Lines connect a folder to its contents, not dependencies.'
               : services.length
-                ? 'Declared Compose services'
-                : 'Inferred from type references and imports'}
+                ? 'Declared Compose services · Arrows point to required services.'
+                : grouped
+                  ? 'Arrows show code references between these folders and files. Open a folder to see inside.'
+                  : 'Arrows point to dependencies inferred from type references and imports.'}
           </p>
+          {grouped && !tree && !edges.length && (
+            <p>
+              No references between these visible items. Check inside the folders for more connections.
+            </p>
+          )}
           <ProjectSummary data={data} show={show} description={p.description} />
           <div className="view-switch">
             {ordered.length > 0 && (
@@ -277,13 +313,30 @@ export function LiveOverview({ live, show }: Props) {
                   setTree(!tree)
                   setPage(0)
                   setParent('root')
-                  pick(tree ? ordered[0] : nodes[0])
+                  pick(tree && !grouped ? ordered[0] : nodes.find((n) => n.id === 'root')!)
                 }}
               >
                 {tree ? 'Show connections' : 'Show structure'}
               </button>
             )}
-            {tree && parent !== 'root' && (
+            {!tree && groupable && (
+              <button
+                onClick={() => {
+                  setGrouped(!grouped)
+                  navigate('root')
+                  if (grouped) pick(ordered[0])
+                }}
+              >
+                {grouped ? 'Show individual components' : 'Group by folder'}
+              </button>
+            )}
+            {(tree || grouped) && parent !== 'root' && (
+              <>
+                <span>{parentNode.path}</span>
+                {up && up !== 'root' && <button onClick={() => navigate(up)}>Up one folder</button>}
+              </>
+            )}
+            {(tree || grouped) && parent !== 'root' && (
               <button
                 onClick={() => {
                   setParent('root')
@@ -311,11 +364,17 @@ export function LiveOverview({ live, show }: Props) {
           </div>
         </div>
         <Graph
-          architecture={!tree && displayed.length <= 3}
+          structure={tree}
+          architecture={!tree && !!services.length && displayed.length <= 3}
           cards={displayed.map((item, i) => ({
             item,
-            depth: tree ? (i === 0 ? 0 : 1 + Math.floor((i - 1) / 2)) : i,
-            note: item.language || item.kind.toLowerCase(),
+            depth: tree ? (i === 0 ? 0 : 1) : slice.length > 3 ? Math.floor(i / 2) : i,
+            note:
+              item.kind === 'FOLDER'
+                ? 'Folder · ' +
+                  Object.keys(data.files).filter((path) => path.startsWith(item.path)).length +
+                  ' selected'
+                : item.language || item.kind.toLowerCase(),
             cycle: data.cycles.find((group) => group.includes(item.id))?.[0],
           }))}
           links={edges}

@@ -1,5 +1,6 @@
+import { CodeLine } from '../components/CodeLine'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Download, Share2 } from 'lucide-react'
+import { Plus, ArrowUpRight, Download, Share2 } from 'lucide-react'
 import { BranchSelect, Brand, Modal } from '../components/Common'
 import { PreviewDialog } from '../components/Preview'
 import { branchPage, message, shareLink, sourceUrl, type Live, type Target } from '../api/github'
@@ -39,7 +40,7 @@ function Source({ live, source, close }: { live: Live; source: Location; close: 
             className={i + start + 1 === source.line ? 'highlight' : ''}
           >
             <span>{i + start + 1}</span>
-            <code>{line}</code>
+            <CodeLine text={line} />
           </div>
         ))}
       </div>
@@ -53,9 +54,10 @@ function Share({ live, close }: { live: Live; close: () => void }) {
   return (
     <Modal title="Share this revision" close={close}>
       <p>
-        Only the public repository and commit are included. Recipients confirm before fetching and choose
-        their own files.
-        {import.meta.env.VITE_HOSTED !== 'true' && ' A local link needs BranchLens running at the same address.'}
+        Only the public repository and commit are included. Recipients confirm before fetching and
+        choose their own files.
+        {import.meta.env.VITE_HOSTED !== 'true' &&
+          ' A local link needs BranchLens running at the same address.'}
       </p>
       <input
         className="share-url"
@@ -84,6 +86,7 @@ function Share({ live, close }: { live: Live; close: () => void }) {
 
 export default function LiveWorkspace({ live, open, tab, tabs }: Props) {
   const { preview: p, result, data } = live
+  const partial = report(live).partial
   const limited = live.skipped.find((s) => s.reason.startsWith('GitHub rate limit'))
   const [source, show] = useState<Location>()
   const [sharing, setSharing] = useState(false)
@@ -138,14 +141,16 @@ export default function LiveWorkspace({ live, open, tab, tabs }: Props) {
         <div className="repo-name" title={p.repo}>
           {p.repo.replace('/', ' / ')}
         </div>
-        <BranchSelect
-          label="Snapshot"
-          names={branches.map((b) => b.name)}
-          value={p.branch}
-          set={change}
-        />
+        {tab !== 'branches' && (
+          <BranchSelect
+            label="Snapshot"
+            names={branches.map((b) => b.name)}
+            value={p.branch}
+            set={change}
+          />
+        )}
         <a href="#home" className="new">
-          New repository <ArrowUpRight />
+          New repository <Plus />
         </a>
       </header>
       <nav aria-label="Repository">
@@ -169,8 +174,11 @@ export default function LiveWorkspace({ live, open, tab, tabs }: Props) {
         >
           <code>{p.commit.sha.slice(0, 9)}</code> <ArrowUpRight />
         </a>
-        <span className="badge">
-          {report(live).partial ? 'Partial' : 'Snapshot'} · {Object.keys(result.graph.coverage).length}/
+        <span
+          className="badge"
+          title="Files submitted out of eligible files. Partial means there are gaps. See Analysis coverage for details."
+        >
+          {partial ? 'Partial' : 'Snapshot'} · {Object.keys(result.graph.coverage).length}/
           {p.eligible.length} eligible
         </span>
         <button onClick={() => change(p.branch)}>Edit selection</button>
@@ -201,7 +209,7 @@ export default function LiveWorkspace({ live, open, tab, tabs }: Props) {
       ))}
       <main>
         {tab === 'overview' && <LiveOverview live={live} show={show} />}
-        {tab === 'dependencies' && <Dependencies data={data} show={show} live />}
+        {tab === 'dependencies' && <Dependencies data={data} show={show} live partial={partial} />}
         {tab === 'branches' && <LiveBranches live={live} branches={branches} more={more} />}
       </main>
       {source && <Source source={source} live={live} close={() => show(undefined)} />}

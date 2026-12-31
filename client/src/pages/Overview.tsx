@@ -1,6 +1,6 @@
 import { ItemAnalysis } from '../components/Analysis'
 import { useState } from 'react'
-import { ArrowUpRight, File, Folder, FolderOpen } from 'lucide-react'
+import { ClipboardList, File, Folder, FolderOpen } from 'lucide-react'
 import { Filter, Modal } from '../components/Common'
 import { ProjectSummary } from '../components/ProjectSummary'
 import { Graph } from '../components/Graph'
@@ -66,7 +66,9 @@ export function Overview({ data, show }: ViewProps) {
               if (search) {
                 setQuery('')
                 setOpen(
-                  nodes.filter((f) => f.kind === 'FOLDER' && n.path.startsWith(f.path)).map((f) => f.id),
+                  nodes
+                    .filter((f) => f.kind === 'FOLDER' && n.path.startsWith(f.path))
+                    .map((f) => f.id),
                 )
               } else setOpen(expanded ? open.filter((id) => id !== n.id) : [...open, n.id])
             }}
@@ -121,16 +123,23 @@ export function Overview({ data, show }: ViewProps) {
           <p>
             {files.length} files · {services.length} services
           </p>
-          <p>{technologies.map((t) => t.name).join(' · ')}</p>
+          <p>
+            {[
+              ...new Set([
+                ...technologies.map((t) => t.name),
+                ...files.filter((n) => coverage[n.path] === 'ANALYZED').map((n) => n.language),
+              ]),
+            ].join(' · ')}
+          </p>
           <button className="reference" onClick={() => setReport(true)}>
-            Analysis coverage <ArrowUpRight />
+            Analysis coverage <ClipboardList />
           </button>
         </section>
       </aside>
       <section className="graph-panel dotted">
         <div className="graph-title">
           <h1>Architecture</h1>
-          <p>From compose.yaml</p>
+          <p>Arrows show service dependencies declared in compose.yaml.</p>
           <ProjectSummary data={data} show={show} />
         </div>
         <Graph
@@ -165,7 +174,7 @@ export function Overview({ data, show }: ViewProps) {
                     document.querySelector<HTMLInputElement>('.filter input')?.focus()
                   }}
                 >
-                  {folder} <ArrowUpRight />
+                  {folder} <FolderOpen />
                 </button>
               </section>
             )}
@@ -190,7 +199,7 @@ export function Overview({ data, show }: ViewProps) {
           <p>
             {counts.filter((c) => c === 'ANALYZED').length} analyzed ·{' '}
             {counts.filter((c) => c === 'MANIFEST').length} manifests ·{' '}
-            {counts.filter((c) => c === 'STRUCTURE_ONLY').length} structure only ·{' '}
+            {counts.filter((c) => c === 'STRUCTURE_ONLY').length} mapped without detailed dependencies ·{' '}
             {counts.filter((c) => c === 'SKIPPED').length} skipped
           </p>
           <p>{Array.from(new Set(files.map((n) => n.language))).join(' · ')}</p>

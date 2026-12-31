@@ -1,3 +1,4 @@
+import { CommitPoint } from '../components/CommitPoint'
 import { SnapshotImpact } from '../components/Impact'
 import { ChangeSummary } from '../components/ChangeSummary'
 import { useEffect, useState, useMemo, useRef } from 'react'
@@ -35,6 +36,7 @@ function safePatch(f: Change) {
 const recent = new WeakMap<Live, { key: string; diff: Diff }>()
 
 function History({ result, repo }: { result: Diff; repo: string }) {
+  const [message, select] = useState('')
   const commits = [
     ...new Map(
       [result.merge_base_commit, ...result.commits].filter(Boolean).map((c) => [c.sha, c]),
@@ -51,7 +53,7 @@ function History({ result, repo }: { result: Diff; repo: string }) {
         <svg
           width={Math.max(230, visible.length * 108)}
           height="112"
-          role="img"
+          role="group"
           aria-label="Each line joins a commit to a listed parent"
         >
           {visible.map((c, i) =>
@@ -82,7 +84,15 @@ function History({ result, repo }: { result: Diff; repo: string }) {
             }),
           )}
           {visible.map((c, i) => (
-            <g key={c.sha} transform={'translate(' + (54 + i * 108) + ' 57)'}>
+            <CommitPoint
+              key={c.sha}
+              x={54 + i * 108}
+              y={57}
+              label={short(c.sha) + ' · ' + c.commit.message.split('\n')[0].slice(0, 200)}
+              select={() =>
+                select(short(c.sha) + ' · ' + c.commit.message.split('\n')[0].slice(0, 200))
+              }
+            >
               <circle
                 r="8"
                 fill={c.sha === result.merge_base_commit?.sha ? 'var(--ink)' : 'var(--pine)'}
@@ -90,11 +100,13 @@ function History({ result, repo }: { result: Diff; repo: string }) {
               <text textAnchor="middle" y="30" fontSize="15" fill="var(--ink)">
                 {short(c.sha)}
               </text>
-            </g>
+            </CommitPoint>
           ))}
         </svg>
       </div>
       <p>
+        <span role="status">{message || 'Select a commit to read its message.'}</span>
+        <br />
         From the common ancestor. Lines show confirmed parents within the first {visible.length}{' '}
         displayed commits. A gap means the parent is outside this view.
       </p>
@@ -189,6 +201,7 @@ function Changes({
       {files.length > 0 && (
         <ChangeSummary
           comparison={base + '...' + head}
+          related={live.result.revision === base || live.result.revision === head}
           data={live.data}
           files={evidence}
           partial={partial}
@@ -368,17 +381,20 @@ export function LiveBranches({
 }) {
   const { preview: p } = live
   const names = branches.map((b) => b.name)
-  const [base, setBase] = useState(p.branch)
-  const [head, setHead] = useState(names.find((n) => n !== p.branch) ?? p.branch)
+  const initialBase = p.defaultBranch || p.branch
+  const [base, setBase] = useState(initialBase)
+  const [head, setHead] = useState(
+    p.branch !== initialBase ? p.branch : (names.find((n) => n !== initialBase) ?? p.branch),
+  )
   const [query, search] = useState('')
   const [requested, setRequested] = useState(0)
   const [diff, setDiff] = useState<Diff>()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const filtered = names.filter((n) => n.toLowerCase().includes(query.trim().toLowerCase()))
-  const sha = (name: string) => branches.find((b) => b.name === name)!.commit.sha
+  const sha = (name: string) => branches.find((b) => b.name === name)?.commit.sha ?? ''
   const [mode, setMode] = useState('Branches')
-  const [left, setLeft] = useState(p.commit.sha)
+  const [left, setLeft] = useState(sha(base))
   const [right, setRight] = useState(sha(head))
   const commits = mode === 'Commits'
   const a = commits ? left.trim().toLowerCase() : sha(base),
@@ -496,15 +512,24 @@ export function LiveBranches({
               </div>
             ) : (
               <div className="selectors">
-                <BranchSelect label="Base" names={names} value={base} set={(v) => change(v, head)} />
-                <button aria-label="Swap branches" onClick={() => change(head, base)}>
+                <BranchSelect
+                  label="Base"
+                  names={names.includes(base) ? names : [base, ...names]}
+                  value={base}
+                  set={(v) => change(v, head)}
+                />
+                <button disabled={!valid} aria-label="Swap branches" onClick={() => change(head, base)}>
                   <ArrowLeft />
                 </button>
                 <BranchSelect label="Compare" names={names} value={head} set={(v) => change(base, v)} />
               </div>
             )}
             {!valid ? (
-              <p role="status">Paste both complete 40-character commit IDs from GitHub.</p>
+              <p role="status">
+                {commits
+                  ? 'Paste both complete 40-character commit IDs from GitHub.'
+                  : 'The default branch is outside the available list. Load more branches or choose another base.'}
+              </p>
             ) : a === b ? (
               <p>
                 {!commits && names.length === 1

@@ -189,7 +189,7 @@ try {
     await p.getByText('Repository & architecture summary').click()
     await p.getByText(/A tiny project for testing/).waitFor()
     await p.getByText(/storefront declares a dependency on orders/).waitFor()
-    await p.getByText('Repository & architecture summary').click()
+    await p.keyboard.press('Escape')
     await p.getByRole('button', { name: 'Analysis coverage' }).click()
     await p
       .getByRole('dialog')
@@ -216,7 +216,9 @@ try {
       await p.route(url + 'api/explain', (route) => {
         const payload = route.request().postDataJSON()
         assert.deepEqual(Object.keys(payload).sort(), ['consent', 'facts', 'kind'])
-        assert(!/privateMarker|subtotal|price\.js|web\/|\.env|src|secret/i.test(JSON.stringify(payload)))
+        assert(
+          !/privateMarker|subtotal|price\.js|web\/|\.env|src|secret/i.test(JSON.stringify(payload)),
+        )
         assert(
           payload.facts.includes('USERS') &&
             payload.facts.includes('USES') &&
@@ -268,10 +270,18 @@ try {
     await p.getByRole('link', { name: 'Branches' }).click()
     await p.getByRole('button', { name: 'Compare revisions' }).click()
     await p.getByText(/Incomplete comparison/).waitFor()
+    const commit = p.locator('.commit-map .commit-point').last()
+    await commit.press('Enter')
+    assert.match(
+      await p.locator('.history-panel [role="status"]').innerText(),
+      new RegExp(head.slice(0, 8)),
+    )
     await p.getByText(/Possible dependency edits/).waitFor()
     await p.getByText(/review main.ts/).waitFor()
     await p.locator('.change summary').click()
     await scan(p, 'branches')
+    assert.equal(await p.getByLabel('Snapshot branch').count(), 0)
+    await p.getByRole('link', { name: 'Overview', exact: true }).click()
     await p.getByLabel('Snapshot branch').selectOption('feature/add-pricing')
     await submit.waitFor()
     await p.getByRole('dialog').getByText(head.slice(0, 10)).waitFor()
@@ -288,7 +298,7 @@ try {
     await p.getByRole('link', { name: 'Dependencies' }).click()
     await p
       .locator('.details')
-      .getByText(/Structure only/)
+      .getByText(/Structure mapped/)
       .waitFor()
     const before = calls.length
     await p.goto(share)

@@ -11,6 +11,7 @@
 !client/src/**/*.css
 !client/src/data/storefront.json
 !client/public/branch.svg
+!client/public/branchlens-preview.png
 !server/pom.xml
 !server/mvnw
 !server/.mvn/wrapper/maven-wrapper.properties

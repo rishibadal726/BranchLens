@@ -73,7 +73,7 @@ try {
     await layout('Overview')
     await p.getByText('Repository & architecture summary').click()
     assert.match(await p.locator('.graph-title').innerText(), /local storefront example/)
-    await p.getByText('Repository & architecture summary').click()
+    await p.keyboard.press('Escape')
     await p.locator('.sidebar .list').getByText('api', { exact: true }).click()
     assert.match(await p.locator('.details .context').innerText(), /build api/)
     await p.locator('.sidebar .list').getByText('cart.py', { exact: true }).click()
@@ -103,7 +103,7 @@ try {
     await p.getByText('No matching files.').waitFor()
     await search.fill('schema')
     await button('schema.sql').click()
-    await p.getByText(/Structure only/).waitFor()
+    await p.getByText(/Structure mapped/).waitFor()
     await button('Analysis coverage').click()
     await dialog.waitFor()
     await layout('Coverage')
@@ -143,7 +143,11 @@ try {
     await card('pricing.py').click()
     await p.getByText('Shortest path').waitFor()
     assert.equal(
-      await p.locator('.details section').filter({ hasText: 'Shortest path' }).locator('.proof').count(),
+      await p
+        .locator('.details section')
+        .filter({ hasText: 'Shortest path' })
+        .locator('.proof')
+        .count(),
       2,
     )
     await p.getByText('Dependency cycle').waitFor()
@@ -181,12 +185,13 @@ try {
     await button('fix/cart').click()
     await p.getByText('2 changed files').waitFor()
     assert.match(await p.locator('.comparison .explanation').innerText(), /rounding/)
+    assert.equal(await p.getByLabel('Snapshot branch').count(), 0)
+    await p.getByRole('link', { name: 'Overview', exact: true }).click()
     await p.getByLabel('Snapshot branch').selectOption('feature/search')
-    await role('link', 'Overview').click()
     await p.getByText(/15 files/).waitFor()
     await layout('Feature branch')
     await role('link', 'New repository').click()
-    await role('link', 'Explore example').click()
+    await role('link', 'Try the example — no sign-in').click()
     await card('Python').waitFor()
     await p.close()
   }
@@ -202,12 +207,12 @@ try {
     await route.abort()
   })
   await offline.goto(url)
-  await offline.getByRole('link', { name: 'Explore example' }).click()
+  await offline.getByRole('link', { name: 'Try the example — no sign-in' }).click()
   await offline.getByText('Loading local example…').waitFor()
   unblock()
   await offline.getByRole('button', { name: 'Try again' }).waitFor()
   await offline.getByRole('link', { name: 'Back to BranchLens' }).click()
-  await offline.getByRole('link', { name: 'Explore example' }).waitFor()
+  await offline.getByRole('link', { name: 'Try the example — no sign-in' }).waitFor()
   console.log('Loading and offline recovery passed')
   assert.deepEqual(failures, [])
 } finally {

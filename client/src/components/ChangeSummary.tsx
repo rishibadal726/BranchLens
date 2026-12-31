@@ -7,11 +7,22 @@ const format = new Intl.ListFormat('en')
 const list = (names: string[], limit = 3) => format.format([...new Set(names)].slice(0, limit))
 
 // Inspect only visible changed lines. Keep additions and removals separate from intent.
-function describeChanges(data: Example, files: Change[], revision: string, partial: boolean) {
+function describeChanges(
+  data: Example,
+  files: Change[],
+  revision: string,
+  partial: boolean,
+  related: boolean,
+) {
   const paths = new Set(files.flatMap((f) => [f.filename, f.previous_filename]))
   const changes = files.map((f) => f.filename)
   const total = (key: 'additions' | 'deletions') => files.reduce((sum, f) => sum + f[key], 0)
-  const details: string[] = []
+  const edits = new Map<string, string[]>()
+  function record(action: string, name: string) {
+    const group = edits.get(action) ?? []
+    group.push(name)
+    edits.set(action, group)
+  }
   const facts = new Set(['CHANGES'])
   const symbols: string[] = []
   if (partial) facts.add('LIMITED')
@@ -35,7 +46,10 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
         else removed++
       }
       if (/^(?:#|\/\/|\*)/.test(text)) continue
-      if (/\b(?:Math\.)?round\(/.test(text)) hints.add('rounding')
+      if (/\b(?:Math\.)?round\(/.test(text)) {
+        const cents = /Math\.round\([^()]*\*\s*100\)\s*\/\s*100\b|\bround\(.*?,\s*2\)/.test(text)
+        hints.add(cents ? 'rounding to two decimal places' : 'rounding')
+      }
       if (text.includes('.filter(')) hints.add('filtering')
       if (text.includes('.sort(')) hints.add('sorting')
       if (text.includes('useState(')) hints.add('local state')
@@ -46,7 +60,7 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
       if (declaration) hints.add('the ' + declaration[1] + ' declaration')
     }
     const hints = new Set([...plus, ...minus])
-    if (hints.has('rounding')) facts.add('ROUNDING')
+    if ([...hints].some((h) => h.startsWith('rounding'))) facts.add('ROUNDING')
     if (hints.has('filtering')) facts.add('CHANGE_FILTER')
     if (hints.has('sorting')) facts.add('CHANGE_SORT')
     if (hints.has('local state')) facts.add('STATE')
@@ -60,12 +74,13 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
       const behavior = values.filter((v) => !v.endsWith(' declaration'))
       return list((behavior.length ? behavior : values).slice(0, 2))
     }
-    const name = file.filename.split('/').at(-1)
-    if (newHints.length) details.push(name + ' adds ' + focus(newHints))
-    else if (oldHints.length) details.push(name + ' removes ' + focus(oldHints))
-    else if (plus.size) details.push(name + ' revises ' + focus([...plus]))
+    const name = file.filename.split('/').at(-1)!
+    if (newHints.length) record('adds ' + focus(newHints), name)
+    if (oldHints.length) record('removes ' + focus(oldHints), name)
+    if (!newHints.length && !oldHints.length && plus.size) record('revises ' + focus([...plus]), name)
   }
-  const changed = data.graph.nodes.filter((n) => paths.has(n.path) && data.routes[n.id])
+  const details = Array.from(edits, ([action, names]) => action + ' in ' + list(names))
+  const changed = !related ? [] : data.graph.nodes.filter((n) => paths.has(n.path) && data.routes[n.id])
   const users = new Set(changed.flatMap((n) => Object.keys(data.routes[n.id].usedBy)))
   const impact = data.graph.nodes.filter((n) => users.has(n.id) && !paths.has(n.path))
   const statuses = ['added', 'removed', 'modified', 'renamed'].flatMap((status) => {
@@ -97,9 +112,7 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
         ' added and ' +
         total('deletions') +
         ' removed lines.',
-      details.length
-        ? 'The patches suggest that ' + list(details) + '.'
-        : 'The available lines do not establish a specific behavior change.',
+      details.length ? 'The patch ' + list(details) + '.' : '',
       imports.size
         ? 'Possible dependency edits in ' +
           list([...imports]) +
@@ -108,14 +121,14 @@ function describeChanges(data: Example, files: Change[], revision: string, parti
           ' added and ' +
           removed +
           ' removed import or configuration lines.'
-        : 'No clear dependency edits were found in the available patches.',
+        : '',
       impact.length
         ? 'Based on references in ' +
           revision +
           ', review ' +
           list(impact.map((n) => n.name)) +
           ' for potential effects.'
-        : 'The selection gives too little evidence to identify effects outside the changed files.',
+        : '',
     ],
   }
 }
@@ -126,24 +139,28 @@ export function ChangeSummary({
   revision,
   comparison,
   partial = false,
+  related = true,
 }: {
   data: Example
   files: Change[]
   revision: string
   comparison: string
   partial?: boolean
+  related?: boolean
 }) {
   const { lines, evidence } = useMemo(
-    () => describeChanges(data, files, revision, partial),
-    [data, files, revision, partial],
+    () => describeChanges(data, files, revision, partial, related),
+    [data, files, revision, partial, related],
   )
   return (
     <details className="explanation" open>
       <summary>Change summary</summary>
       <Analysis data={data} identity={'branch:' + comparison} evidence={evidence}>
-        <p>{lines.slice(0, 2).join(' ')}</p>
-        <p>{lines[2]}</p>
-        <p>{lines.slice(3).join(' ')}</p>
+        {lines[2] && <p>{lines[2]}</p>}
+        <p>
+          {lines[0]} {lines[1]}
+        </p>
+        {(lines[3] || lines[4]) && <p>{lines.slice(3).join(' ')}</p>}
       </Analysis>
     </details>
   )

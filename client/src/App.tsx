@@ -54,7 +54,7 @@ export default function App() {
         ' · ' +
         (live ? (session?.preview.repo ?? 'Snapshot') : 'Storefront demo') +
         ' · BranchLens'
-      : 'BranchLens'
+      : 'BranchLens — Explore GitHub architecture and dependencies'
     window.scrollTo(0, 0)
   }, [tab, live, session])
   if (!tab) return <Home key={hash} open={open} share={hash.startsWith('#share') ? hash : undefined} />

@@ -4,6 +4,17 @@ import assert from 'node:assert/strict'
 
 const url = 'http://127.0.0.1:' + (Number(process.env.BRANCHLENS_PORT) || 8183) + '/'
 const cases = {
+  'rishibadal726/BranchLens': [
+    'client/src/pages/Overview.tsx',
+    'client/package.json',
+    'client/src/App.tsx',
+    'client/src/components/Common.tsx',
+    'client/src/pages/Home.tsx',
+    'client/src/api/github.ts',
+    'client/src/pages/Workspace.tsx',
+    'server/pom.xml',
+    'server/src/main/java/com/branchlens/analysis/Summaries.java',
+  ],
   'octocat/Hello-World': ['README'],
   'spring-guides/gs-rest-service': [
     'complete/src/main/java/com/example/restservice/Greeting.java',
@@ -35,11 +46,16 @@ try {
     try {
       console.log('Preview', repo)
       await page.goto(url)
-      await page.getByLabel('GitHub repository URL').fill('https://github.com/' + repo)
-      await page.getByRole('button', { name: 'Preview', exact: true }).click()
+      if (repo === 'rishibadal726/BranchLens') await page.getByRole('button', { name: repo }).click()
+      else {
+        await page.getByLabel('GitHub repository URL').fill('https://github.com/' + repo)
+        await page.getByRole('button', { name: 'Preview', exact: true }).click()
+      }
       const analyze = page.getByText('Analyze selection', { exact: true })
       await analyze.or(page.getByRole('alert')).first().waitFor()
       if (!(await analyze.count())) throw Error(await page.getByRole('alert').innerText())
+      if (!(await page.getByText('Clear selection').isVisible()))
+        await page.getByText(/Customize files/).click()
       await page.getByText('Clear selection').click()
       const search = page.getByLabel('Filter files or folders')
       for (const path of cases[repo]) {
